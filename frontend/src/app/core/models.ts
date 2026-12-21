@@ -328,3 +328,80 @@ export interface ChildrenSummary {
   byNeighborhood: CountItem[];
   byPeriod: CountItem[];
 }
+
+export type ApologeticsContentStatus = 'DRAFT' | 'THEOLOGICAL_REVIEW' | 'APPROVED' | 'PUBLISHED';
+
+export interface ApologeticsCategory {
+  id: number;
+  slug: string;
+  name: string;
+  description?: string;
+  displayOrder: number;
+  objectionCount: number;
+}
+
+export interface ScripturePassage {
+  id?: number;
+  book: string;
+  chapter: string;
+  verses: string;
+  translation: string;
+  translationLicense: string;
+  text: string;
+  explanation: string;
+  displayOrder?: number;
+}
+
+export interface ApologeticsObjectionSummary {
+  id: number;
+  slug: string;
+  categoryId: number;
+  categoryName: string;
+  question: string;
+  quickAnswer: string;
+  status: ApologeticsContentStatus;
+  favorite: boolean;
+  relevance: number;
+}
+
+export interface RelatedObjection {
+  id: number;
+  slug: string;
+  question: string;
+  categoryName: string;
+}
+
+export interface ApologeticsObjection extends ApologeticsObjectionSummary {
+  questionVariations: string[];
+  keywords: string[];
+  fullAnswer: string;
+  scriptures: ScripturePassage[];
+  practicalExample?: string;
+  suggestedDialogue?: string;
+  continuationQuestion?: string;
+  relatedObjectionIds?: number[];
+  relatedObjections: RelatedObjection[];
+  pastoralGuidance?: string;
+  doctrinalReferences: string[];
+  createdAt: string;
+  updatedAt: string;
+  updatedBy?: string;
+}
+
+export interface ApologeticsObjectionRequest {
+  slug?: string;
+  categoryId: number;
+  question: string;
+  questionVariations: string[];
+  keywords: string[];
+  quickAnswer: string;
+  fullAnswer: string;
+  scriptures: ScripturePassage[];
+  practicalExample?: string;
+  suggestedDialogue?: string;
+  continuationQuestion?: string;
+  relatedObjectionIds: number[];
+  pastoralGuidance?: string;
+  doctrinalReferences: string[];
+  status: ApologeticsContentStatus;
+}

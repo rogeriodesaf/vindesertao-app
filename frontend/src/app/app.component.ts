@@ -172,7 +172,7 @@ export class AppComponent {
     if (user.roles.includes('visualizador')) {
       return [{ label: 'Campo', items: [
         this.item('Mapa', 'Mapa', '/visits', icons.map),
-        this.item('Apoio evangelístico', 'Apoio', '/evangelistic-support', icons.help),
+        this.item('Evangelismo e Apologética', 'Apoio', '/evangelistic-support', icons.help),
         this.item('Treinamento Missionário', 'Vídeos', '/missionary-training', icons.training)
       ] }];
     }
@@ -182,7 +182,7 @@ export class AppComponent {
     return [
       { label: 'Campo', items: [
         this.item('Visitas e mapa', 'Visitas', '/visits', icons.map),
-        this.item('Apoio evangelístico', 'Apoio', '/evangelistic-support', icons.help),
+        this.item('Evangelismo e Apologética', 'Apoio', '/evangelistic-support', icons.help),
         this.item('Treinamento Missionário', 'Treinamento', '/missionary-training', icons.training)
       ] },
       { label: 'Departamentos', items: [

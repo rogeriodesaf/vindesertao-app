@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
-import { AppUser, AuditLog, ChildRecord, ChildrenSummary, Dashboard, DuplicateVisitGroup, Edition, FinanceSummary, FinancialTransaction, LoginResponse, PageResponse, PublicEdition, SocialAssistanceRecord, SocialAssistanceSummary, Team, TeamDetail, Territory, TerritoryDistributionPlan, TerritoryDistributionRequest, UserSummary, UserTeamHistory, Visit } from './models';
+import { ApologeticsCategory, ApologeticsContentStatus, ApologeticsObjection, ApologeticsObjectionRequest, ApologeticsObjectionSummary, AppUser, AuditLog, ChildRecord, ChildrenSummary, Dashboard, DuplicateVisitGroup, Edition, FinanceSummary, FinancialTransaction, LoginResponse, PageResponse, PublicEdition, SocialAssistanceRecord, SocialAssistanceSummary, Team, TeamDetail, Territory, TerritoryDistributionPlan, TerritoryDistributionRequest, UserSummary, UserTeamHistory, Visit } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -221,6 +221,50 @@ export class ApiService {
       params: this.params(params),
       responseType: 'blob'
     });
+  }
+
+  apologeticsCategories() {
+    return this.http.get<ApologeticsCategory[]>(`${environment.apiBaseUrl}/apologetics/categories`);
+  }
+
+  createApologeticsCategory(request: { name: string; description?: string; displayOrder?: number }) {
+    return this.http.post<ApologeticsCategory>(`${environment.apiBaseUrl}/apologetics/admin/categories`, request);
+  }
+
+  apologeticsObjections(params: { q?: string; categoryId?: number; status?: ApologeticsContentStatus; favorites?: boolean }) {
+    return this.http.get<ApologeticsObjectionSummary[]>(`${environment.apiBaseUrl}/apologetics/objections`, { params: this.params(params) });
+  }
+
+  apologeticsObjection(slug: string) {
+    return this.http.get<ApologeticsObjection>(`${environment.apiBaseUrl}/apologetics/objections/${encodeURIComponent(slug)}`);
+  }
+
+  apologeticsHistory() {
+    return this.http.get<ApologeticsObjectionSummary[]>(`${environment.apiBaseUrl}/apologetics/history`);
+  }
+
+  toggleApologeticsFavorite(id: number) {
+    return this.http.post<{ favorite: boolean }>(`${environment.apiBaseUrl}/apologetics/favorites/${id}`, {});
+  }
+
+  createApologeticsObjection(request: ApologeticsObjectionRequest) {
+    return this.http.post<ApologeticsObjection>(`${environment.apiBaseUrl}/apologetics/admin/objections`, request);
+  }
+
+  updateApologeticsObjection(id: number, request: ApologeticsObjectionRequest) {
+    return this.http.put<ApologeticsObjection>(`${environment.apiBaseUrl}/apologetics/admin/objections/${id}`, request);
+  }
+
+  deleteApologeticsObjection(id: number) {
+    return this.http.delete<void>(`${environment.apiBaseUrl}/apologetics/admin/objections/${id}`);
+  }
+
+  importApologeticsContent(objections: ApologeticsObjectionRequest[]) {
+    return this.http.post<{ created: number; updated: number; warnings: string[] }>(`${environment.apiBaseUrl}/apologetics/admin/import`, { objections });
+  }
+
+  exportApologeticsContent() {
+    return this.http.get(`${environment.apiBaseUrl}/apologetics/admin/export`, { responseType: 'blob' });
   }
 
   exportVisitsUrl(params: Record<string, string | number | boolean | undefined> = {}): string {

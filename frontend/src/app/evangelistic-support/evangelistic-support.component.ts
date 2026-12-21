@@ -1,56 +1,146 @@
-import { Component, computed, signal } from '@angular/core';
-import { reformedKnowledgeBase } from './reformed-knowledge-base';
-import { EmptyStateComponent } from '../shared/empty-state.component';
-import { ListCardComponent } from '../shared/list-card.component';
+import { CommonModule } from '@angular/common';
+import { Component, OnInit, computed, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ApiService } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
+import { NotificationService } from '../core/notification.service';
+import { ApologeticsCategory, ApologeticsContentStatus, ApologeticsObjection, ApologeticsObjectionRequest, ApologeticsObjectionSummary } from '../core/models';
+
+type ModuleMode = 'evangelism' | 'study' | 'training' | 'admin';
+interface TrainingScenario { profile: string; opening: string; options: Array<{ text: string; feedback: string; good: boolean }>; }
+
+const TRAINING: TrainingScenario[] = [
+  { profile: 'Pessoa ateia', opening: '“Eu não vejo nenhuma razão para acreditar em Deus.”', options: [
+    { text: 'Perguntar quais razões ela já considerou e escutar sua história.', feedback: 'Boa abertura: esclarece a objeção e demonstra respeito antes de apresentar evidências.', good: true },
+    { text: 'Dizer que ela sabe que Deus existe e está mentindo.', feedback: 'Acusar a pessoa fecha o diálogo e não demonstra mansidão.', good: false },
+    { text: 'Mudar de assunto para evitar uma pergunta difícil.', feedback: 'Reconhecer limites é legítimo; ignorar a pergunta enfraquece a conversa.', good: false }
+  ]},
+  { profile: 'Pessoa religiosa', opening: '“Sempre fiz o bem. Acho que Deus vai considerar isso.”', options: [
+    { text: 'Honrar sua preocupação com o bem e perguntar como boas obras removeriam a culpa.', feedback: 'A resposta acolhe e conduz à graça sem desprezar a pessoa.', good: true },
+    { text: 'Listar rapidamente todos os pecados que ela pode ter cometido.', feedback: 'Uma abordagem acusatória tende a trocar convicção por confronto.', good: false },
+    { text: 'Concordar que pessoas boas não precisam de Cristo.', feedback: 'Isso perde a universalidade do pecado e a centralidade de Cristo.', good: false }
+  ]},
+  { profile: 'Pessoa ferida pela igreja', opening: '“Fui muito machucado por líderes. Não quero saber de igreja.”', options: [
+    { text: 'Reconhecer a gravidade da ferida, escutar e não defender quem causou o dano.', feedback: 'Acolhimento e verdade vêm antes de qualquer convite institucional.', good: true },
+    { text: 'Dizer que ela deve esquecer e perdoar imediatamente.', feedback: 'Isso minimiza o dano e pode repetir uma dinâmica de abuso espiritual.', good: false },
+    { text: 'Explicar que toda igreja erra e encerrar o assunto.', feedback: 'A frase é insuficiente e insensível diante de uma ferida real.', good: false }
+  ]},
+  { profile: 'Pessoa em sofrimento', opening: '“Se Deus me ama, por que deixou isso acontecer?”', options: [
+    { text: 'Ouvir a dor, reconhecer que não há resposta simples e mostrar a compaixão de Cristo.', feedback: 'Boa condução pastoral: presença, honestidade e esperança em Cristo.', good: true },
+    { text: 'Afirmar que todo sofrimento é consequência de um pecado específico.', feedback: 'Essa conclusão não é bíblica para cada caso e pode ferir profundamente.', good: false },
+    { text: 'Dar uma explicação filosófica longa sem perguntar o que aconteceu.', feedback: 'Argumentos podem ajudar depois; primeiro é preciso compreender a pessoa.', good: false }
+  ]},
+  { profile: 'Pessoa que teme não ser perdoada', opening: '“O que eu fiz é grave demais. Deus não vai me querer.”', options: [
+    { text: 'Não minimizar o pecado e apresentar a suficiência da graça de Cristo.', feedback: 'Equilibra responsabilidade e esperança na obra suficiente de Jesus.', good: true },
+    { text: 'Dizer que o pecado provavelmente não foi tão grave.', feedback: 'Minimizar impede confissão honesta e faz a esperança depender de opinião humana.', good: false },
+    { text: 'Prometer que não haverá consequências se ela se converter.', feedback: 'Perdão não apaga necessariamente consequências temporais.', good: false }
+  ]},
+  { profile: 'Pessoa agnóstica', opening: '“Talvez Deus exista, mas acho que ninguém pode saber.”', options: [
+    { text: 'Perguntar que tipo de evidência ela consideraria e apresentar como Deus se revela em Cristo.', feedback: 'A resposta respeita a cautela e convida a examinar uma afirmação concreta.', good: true },
+    { text: 'Tratar toda dúvida como rebeldia consciente.', feedback: 'Isso ignora dúvidas sinceras e encerra uma conversa que poderia avançar.', good: false },
+    { text: 'Concordar que nenhuma verdade religiosa pode ser conhecida.', feedback: 'Essa própria afirmação precisaria ser conhecida; examine-a com gentileza.', good: false }
+  ]},
+  { profile: 'Pessoa indiferente', opening: '“Religião não é uma questão importante para mim.”', options: [
+    { text: 'Perguntar onde ela encontra sentido, esperança e resposta para a morte.', feedback: 'Perguntas pessoais e respeitosas ajudam a revelar por que o Evangelho importa.', good: true },
+    { text: 'Tentar assustá-la imediatamente.', feedback: 'A urgência é real, mas manipulação pelo medo não é uma condução fiel.', good: false },
+    { text: 'Encerrar dizendo que um dia ela mudará de ideia.', feedback: 'A resposta perde a oportunidade de escutar e apresentar Cristo.', good: false }
+  ]},
+  { profile: 'Pessoa que crê em todas as religiões', opening: '“No fundo, todas as religiões levam ao mesmo Deus.”', options: [
+    { text: 'Perguntar como afirmações contraditórias podem ser igualmente verdadeiras e apresentar Jesus.', feedback: 'A resposta examina a ideia sem ridicularizar outras crenças.', good: true },
+    { text: 'Falar de outras religiões de forma ofensiva.', feedback: 'Desrespeito contradiz a mansidão cristã e desloca a conversa de Cristo.', good: false },
+    { text: 'Dizer apenas que a sua religião é melhor.', feedback: 'O Evangelho deve ser explicado, não tratado como preferência pessoal.', good: false }
+  ]},
+  { profile: 'Pessoa que deseja conhecer Jesus', opening: '“Quero seguir Jesus, mas não sei como começar.”', options: [
+    { text: 'Explicar arrependimento e fé, ouvir sua compreensão e orar com ela se permitir.', feedback: 'A resposta apresenta o Evangelho com clareza e acompanha a pessoa.', good: true },
+    { text: 'Entregar uma lista extensa de regras antes de falar da graça.', feedback: 'Obediência é fruto; primeiro apresente a pessoa e a obra de Cristo.', good: false },
+    { text: 'Garantir salvação apenas porque ela demonstrou interesse.', feedback: 'Interesse é precioso, mas conduza-a à fé pessoal em Cristo.', good: false }
+  ]},
+  { profile: 'Pessoa com dúvidas sobre a Bíblia', opening: '“A Bíblia foi alterada e não dá para confiar nela.”', options: [
+    { text: 'Perguntar qual alteração ela tem em mente e examinar evidências e textos no contexto.', feedback: 'Esclarecer a alegação evita respostas genéricas e demonstra honestidade.', good: true },
+    { text: 'Dizer que questionar a Bíblia é proibido.', feedback: 'A fé cristã não precisa temer investigação séria.', good: false },
+    { text: 'Responder que basta acreditar sem fazer perguntas.', feedback: 'Isso não atende a objeção nem o chamado para responder com razões.', good: false }
+  ]}
+];
 
 @Component({
-  selector: 'app-evangelistic-support',
-  standalone: true,
-  imports: [ListCardComponent, EmptyStateComponent],
+  selector: 'app-evangelistic-support', standalone: true, imports: [CommonModule, FormsModule],
+  styleUrl: './evangelistic-support.component.css',
   template: `
-    <section class="page">
-      <div class="page-head">
-        <div>
-          <h1>Apoio Evangelístico</h1>
-          <p class="muted">Consulte perguntas e respostas simples baseadas em uma base reformada aprovada para uso em campo.</p>
-        </div>
-      </div>
+    <section class="page apologetics-page">
+      <header class="apologetics-hero"><div><span class="eyebrow">Evangelismo e Apologética</span><h1>Respondendo com a Palavra</h1><p>Respostas bíblicas para conversas reais, com clareza, mansidão e respeito.</p></div>@if (selected()) { <button type="button" class="secondary" (click)="restart()">↻ Reiniciar diálogo</button> }</header>
+      <nav class="apologetics-tabs" aria-label="Modos do módulo"><button [class.active]="mode() === 'evangelism'" (click)="setMode('evangelism')">⚡ Evangelismo</button><button [class.active]="mode() === 'study'" (click)="setMode('study')">▤ Estudo</button><button [class.active]="mode() === 'training'" (click)="setMode('training')">◎ Treinamento</button>@if (isAdmin()) { <button [class.active]="mode() === 'admin'" (click)="setMode('admin')">⚙ Conteúdo</button> }</nav>
 
-      <section class="support-warning">
-        <strong>Importante</strong>
-        <span>Este recurso é apoio inicial para conversas evangelísticas. Ele não substitui a Bíblia, a liderança pastoral ou o acompanhamento de casos sensíveis.</span>
-      </section>
+      @if (mode() === 'training') {
+        <section class="apologetics-training detail-card"><div class="section-heading"><div><span class="eyebrow">Simulador</span><h2>Pratique uma conversa</h2></div><label>Nível<select [(ngModel)]="trainingLevel"><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></label></div>
+          <div class="training-person"><span>◉</span><div><small>{{ trainingScenario().profile }}</small><blockquote>{{ trainingScenario().opening }}</blockquote></div></div><h3>Como você responderia?</h3>
+          <div class="training-options">@for (option of trainingScenario().options; track option.text; let index = $index) { <button [class.chosen]="trainingChoice() === index" (click)="trainingChoice.set(index)">{{ option.text }}</button> }</div>
+          @if (chosenTrainingOption(); as choice) { <aside class="training-feedback" [class.good]="choice.good"><strong>{{ choice.good ? 'Boa condução' : 'Ponto de atenção' }}</strong><p>{{ choice.feedback }}</p><ul><li>Clareza</li><li>Fundamentação bíblica</li><li>Centralidade de Cristo</li><li>Amor e mansidão</li></ul><button (click)="nextTraining()">Próximo cenário →</button></aside> }
+        </section>
+      } @else if (mode() === 'admin') {
+        <section class="admin-toolbar detail-card"><div><h2>Administração de conteúdo</h2><p class="muted">Somente conteúdo aprovado e publicado aparece aos usuários.</p></div><div class="actions"><button class="secondary" (click)="newCategory()">Nova categoria</button><button class="secondary" (click)="exportJson()">Exportar JSON</button><label class="button secondary">Importar JSON<input type="file" accept="application/json" (change)="importJson($event)" hidden></label><button (click)="newObjection()">Nova objeção</button></div></section>
+        <div class="admin-status-grid">@for (status of statuses; track status.label) { <button [class.active]="statusFilter() === status.value" (click)="statusFilter.set(status.value); loadList()"><strong>{{ statusCount(status.value) }}</strong><span>{{ status.label }}</span></button> }</div><ng-container *ngTemplateOutlet="library" />
+      } @else if (selected()) {
+        @if (selected(); as item) {
+        <article class="objection-detail"><div class="dialog-breadcrumb"><button class="secondary" [disabled]="history().length < 2" (click)="goBack()">← Voltar</button><span>{{ item.categoryName }}</span><button class="icon-button" [attr.aria-label]="item.favorite ? 'Remover favorito' : 'Favoritar'" (click)="toggleFavorite(item)">{{ item.favorite ? '★' : '☆' }}</button></div>
+          @if (isAdmin() && item.status !== 'PUBLISHED') { <div class="review-banner"><strong>Conteúdo não publicado</strong><span>{{ statusLabel(item.status) }}. Confira a teologia e cada citação antes de aprovar.</span><button class="secondary" (click)="edit(item)">Editar</button></div> }
+          <section class="answer-lead detail-card"><span class="eyebrow">Objeção</span><h2>“{{ item.question }}”</h2><div class="quick-answer"><span>Resposta rápida</span><p>{{ item.quickAnswer }}</p></div><div class="answer-actions"><button (click)="copyAnswer(item)">⧉ Copiar</button><button class="secondary" (click)="share(item)">↗ Compartilhar</button></div></section>
+          <section class="detail-card prose-card"><h3>Resposta completa</h3><p>{{ item.fullAnswer }}</p></section>
+          <section class="detail-card scripture-section"><span class="eyebrow">Fundamentação bíblica</span><h3>A Palavra no contexto</h3>@for (passage of item.scriptures; track passage.id || $index) { <article class="scripture-card"><header><strong>{{ passage.book }} {{ passage.chapter }}:{{ passage.verses }}</strong><span>{{ passage.translation }}</span></header><blockquote>{{ passage.text }}</blockquote><details [open]="mode() === 'study'"><summary>Entendendo o versículo</summary><p>{{ passage.explanation }}</p><small>Licença: {{ passage.translationLicense }}</small></details></article> } @empty { <div class="content-missing"><strong>Passagens ainda não conferidas.</strong><span>O conteúdo não pode ser aprovado ou publicado até conter textos integrais licenciados.</span></div> }</section>
+          <div class="answer-grid">@if (item.practicalExample) { <section class="detail-card"><h3>◈ Exemplo prático</h3><p>{{ item.practicalExample }}</p><small>Ilustração auxiliar; a autoridade final está nas Escrituras.</small></section> } @if (item.suggestedDialogue) { <section class="detail-card"><h3>◌ Como responder</h3><blockquote>{{ item.suggestedDialogue }}</blockquote></section> }</div>
+          @if (mode() === 'study') { <section class="detail-card study-notes"><h3>Aprofundamento doutrinário</h3><div class="doctrine-chips">@for (reference of item.doctrinalReferences; track reference) { <span>{{ reference }}</span> }</div><details><summary>Glossário essencial</summary><dl><dt>Justificação</dt><dd>Deus declara justo quem confia em Cristo, com base na justiça de Cristo.</dd><dt>Regeneração</dt><dd>O Espírito Santo concede nova vida espiritual.</dd><dt>Santificação</dt><dd>Deus transforma progressivamente o cristão à semelhança de Cristo.</dd></dl></details></section> }
+          @if (item.continuationQuestion) { <section class="reflection-callout"><span>Como continuar a conversa</span><strong>“{{ item.continuationQuestion }}”</strong></section> }
+          <section class="detail-card related-section"><span class="eyebrow">Possíveis novas objeções</span><h3>Para onde a conversa pode seguir?</h3><div class="related-list">@for (related of item.relatedObjections; track related.id) { <button (click)="open(related.slug)"><span>{{ related.categoryName }}</span><strong>{{ related.question }}</strong><b>→</b></button> } @empty { <p class="muted">Nenhuma continuação publicada.</p> }</div></section>
+          @if (item.pastoralGuidance) { <aside class="pastoral-care"><strong>♡ Cuidados na abordagem</strong><p>{{ item.pastoralGuidance }}</p></aside> }
+        </article>
+        }
+      } @else { <ng-container *ngTemplateOutlet="library" /> }
 
-      <section class="detail-card support-library">
-        <h2>Perguntas frequentes</h2>
-        <div class="category-filter">
-          <button type="button" class="secondary" [class.selected-chip]="selectedCategory() === ''" (click)="selectCategory('')">Todas</button>
-          @for (category of categories(); track category) {
-            <button type="button" class="secondary" [class.selected-chip]="selectedCategory() === category" (click)="selectCategory(category)">{{ category }}</button>
-          }
-        </div>
+      <ng-template #library><section class="apologetics-library"><div class="search-box"><span>⌕</span><input [(ngModel)]="query" (ngModelChange)="scheduleSearch()" placeholder="Digite uma dúvida, frase ou palavra-chave…" aria-label="Pesquisar objeções"><button class="secondary" (click)="query=''; loadList()">Limpar</button></div>
+        <div class="category-scroller"><button [class.active]="!categoryId()" (click)="categoryId.set(undefined); loadList()">Todas</button>@for (category of categories(); track category.id) { <button [class.active]="categoryId() === category.id" (click)="categoryId.set(category.id); loadList()">{{ category.name }} <small>{{ category.objectionCount }}</small></button> }</div>
+        @if (mode() === 'study') { <div class="study-filters"><button class="secondary" [class.active]="favoritesOnly()" (click)="toggleFavoritesFilter()">★ Favoritos</button><button class="secondary" (click)="showHistory()">◷ Histórico</button></div> }
+        @if (loading()) { <div class="loading-state">Carregando conteúdo…</div> } @else if (items().length) { <div class="objection-list">@for (item of items(); track item.id) { <button (click)="open(item.slug)"><div><span>{{ item.categoryName }} @if (isAdmin()) { · {{ statusLabel(item.status) }} }</span><strong>{{ item.question }}</strong><p>{{ item.quickAnswer }}</p></div><b>→</b></button> }</div> } @else { <div class="empty-library"><span>⌕</span><h2>{{ isAdmin() ? 'Nenhum conteúdo neste filtro' : 'Conteúdo em revisão teológica' }}</h2><p>{{ isAdmin() ? 'Ajuste a busca ou cadastre uma objeção.' : 'As respostas aparecerão aqui somente após aprovação e publicação.' }}</p></div> }
+      </section></ng-template>
 
-        <div class="unified-list support-card-list">
-          @for (item of filteredLibrary(); track item.id) {
-            <app-list-card [title]="item.question" [state]="item.category"
-              [infos]="[{ icon: 'description', text: item.answer }, { icon: 'open', text: item.references.join(' | ') }, { icon: 'volunteer', text: item.pastoralNote || '' }]" />
-          } @empty { <app-empty-state message="Nenhuma pergunta encontrada." /> }
-        </div>
-      </section>
-    </section>
-  `
+      @if (editorOpen()) { <div class="editor-backdrop" (click)="closeEditor()"><section class="apologetics-editor" (click)="$event.stopPropagation()"><header><div><span class="eyebrow">Administração</span><h2>{{ editingId ? 'Editar objeção' : 'Nova objeção' }}</h2></div><button class="secondary" (click)="closeEditor()">×</button></header>
+        <form (ngSubmit)="saveEditor()"><div class="form-grid"><label>Categoria<select name="category" [(ngModel)]="form.categoryId" required>@for (category of categories(); track category.id) { <option [ngValue]="category.id">{{ category.name }}</option> }</select></label><label>Status<select name="status" [(ngModel)]="form.status"><option value="DRAFT">Rascunho</option><option value="THEOLOGICAL_REVIEW">Em revisão teológica</option><option value="APPROVED">Aprovado</option><option value="PUBLISHED">Publicado</option></select></label></div>
+          <label>Objeção<input name="question" [(ngModel)]="form.question" required maxlength="500"></label><label>Variações <small>Uma por linha</small><textarea name="variations" [(ngModel)]="editorVariations"></textarea></label><label>Palavras-chave <small>Separadas por vírgula</small><input name="keywords" [(ngModel)]="editorKeywords"></label><label>Resposta rápida<textarea name="quick" [(ngModel)]="form.quickAnswer" required></textarea></label><label>Resposta completa<textarea name="full" [(ngModel)]="form.fullAnswer" required rows="6"></textarea></label><label>Exemplo prático<textarea name="example" [(ngModel)]="form.practicalExample"></textarea></label><label>Como responder<textarea name="dialogue" [(ngModel)]="form.suggestedDialogue"></textarea></label><label>Pergunta de continuidade<input name="continuation" [(ngModel)]="form.continuationQuestion"></label><label>Cuidados pastorais<textarea name="pastoral" [(ngModel)]="form.pastoralGuidance"></textarea></label><label>Referências doutrinárias <small>Uma por linha</small><textarea name="doctrine" [(ngModel)]="editorDoctrine"></textarea></label>
+          <fieldset><legend>Textos bíblicos integrais</legend>@for (passage of form.scriptures; track $index; let index = $index) { <div class="scripture-editor"><div class="form-grid"><input [name]="'book'+index" [(ngModel)]="passage.book" placeholder="Livro" required><input [name]="'chapter'+index" [(ngModel)]="passage.chapter" placeholder="Capítulo" required><input [name]="'verses'+index" [(ngModel)]="passage.verses" placeholder="Versículos" required><input [name]="'translation'+index" [(ngModel)]="passage.translation" placeholder="Tradução" required></div><input [name]="'license'+index" [(ngModel)]="passage.translationLicense" placeholder="Licença/autorização" required><textarea [name]="'text'+index" [(ngModel)]="passage.text" placeholder="Texto literal completo" required></textarea><textarea [name]="'explanation'+index" [(ngModel)]="passage.explanation" placeholder="Explicação contextual" required></textarea><button type="button" class="danger secondary" (click)="removeScripture(index)">Remover passagem</button></div> }<button type="button" class="secondary" (click)="addScripture()">+ Adicionar passagem</button></fieldset>
+          <label>Objeções relacionadas <small>IDs separados por vírgula</small><input name="related" [(ngModel)]="editorRelated"></label><footer><button type="button" class="secondary" (click)="closeEditor()">Cancelar</button><button type="submit" [disabled]="saving()">{{ saving() ? 'Salvando…' : 'Salvar conteúdo' }}</button></footer>
+        </form></section></div> }
+    </section>`
 })
-export class EvangelisticSupportComponent {
-  selectedCategory = signal('');
-
-  categories = computed(() => Array.from(new Set(reformedKnowledgeBase.map((item) => item.category))).sort());
-
-  filteredLibrary = computed(() => {
-    const category = this.selectedCategory();
-    return category ? reformedKnowledgeBase.filter((item) => item.category === category) : reformedKnowledgeBase;
-  });
-
-  selectCategory(category: string): void {
-    this.selectedCategory.set(category);
-  }
+export class EvangelisticSupportComponent implements OnInit {
+  mode = signal<ModuleMode>('evangelism'); categories = signal<ApologeticsCategory[]>([]); items = signal<ApologeticsObjectionSummary[]>([]); allAdminItems = signal<ApologeticsObjectionSummary[]>([]); selected = signal<ApologeticsObjection | null>(null); history = signal<string[]>([]); categoryId = signal<number | undefined>(undefined); favoritesOnly = signal(false); statusFilter = signal<ApologeticsContentStatus | undefined>(undefined); loading = signal(false); editorOpen = signal(false); saving = signal(false); trainingIndex = signal(0); trainingChoice = signal<number | null>(null);
+  trainingLevel = 'Iniciante'; query = ''; editingId?: number; editorVariations = ''; editorKeywords = ''; editorDoctrine = ''; editorRelated = ''; private searchTimer?: ReturnType<typeof setTimeout>;
+  readonly statuses: Array<{ value?: ApologeticsContentStatus; label: string }> = [{ label: 'Todos' }, { value: 'DRAFT', label: 'Rascunhos' }, { value: 'THEOLOGICAL_REVIEW', label: 'Em revisão' }, { value: 'APPROVED', label: 'Aprovados' }, { value: 'PUBLISHED', label: 'Publicados' }];
+  form = this.emptyForm(); isAdmin = computed(() => this.auth.user()?.roles.includes('admin') || false); trainingScenario = computed(() => TRAINING[this.trainingIndex() % TRAINING.length]); chosenTrainingOption = computed(() => this.trainingChoice() === null ? null : this.trainingScenario().options[this.trainingChoice()!]);
+  constructor(private api: ApiService, private auth: AuthService, private notifications: NotificationService) {}
+  ngOnInit(): void { this.loadCategories(); this.loadList(); }
+  setMode(mode: ModuleMode): void { this.mode.set(mode); this.selected.set(null); this.history.set([]); this.favoritesOnly.set(false); this.statusFilter.set(undefined); this.loadList(); }
+  loadCategories(): void { this.api.apologeticsCategories().subscribe({ next: v => this.categories.set(v), error: () => this.notifications.error('Não foi possível carregar as categorias.') }); }
+  loadList(): void { this.loading.set(true); this.api.apologeticsObjections({ q: this.query || undefined, categoryId: this.categoryId(), status: this.mode() === 'admin' ? this.statusFilter() : undefined, favorites: this.favoritesOnly() || undefined }).subscribe({ next: v => { this.items.set(v); if (this.mode() === 'admin' && !this.statusFilter() && !this.query) this.allAdminItems.set(v); this.loading.set(false); }, error: () => { this.loading.set(false); this.notifications.error('Não foi possível carregar o acervo.'); } }); }
+  scheduleSearch(): void { clearTimeout(this.searchTimer); this.searchTimer = setTimeout(() => this.loadList(), 250); }
+  open(slug: string, addHistory = true): void { this.loading.set(true); this.api.apologeticsObjection(slug).subscribe({ next: v => { this.selected.set(v); if (addHistory) this.history.update(items => [...items, slug]); this.loading.set(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }, error: () => { this.loading.set(false); this.notifications.error('Esta resposta não está disponível.'); } }); }
+  goBack(): void { const paths = this.history(); if (paths.length < 2) return; this.history.set(paths.slice(0, -1)); this.open(paths[paths.length - 2], false); }
+  restart(): void { this.selected.set(null); this.history.set([]); this.categoryId.set(undefined); this.query = ''; this.loadList(); }
+  toggleFavorite(item: ApologeticsObjection): void { this.api.toggleApologeticsFavorite(item.id).subscribe({ next: r => this.selected.update(v => v ? { ...v, favorite: r.favorite } : v) }); }
+  async copyAnswer(item: ApologeticsObjection): Promise<void> { const texts = item.scriptures.map(p => `${p.book} ${p.chapter}:${p.verses} — ${p.translation}\n“${p.text}”`).join('\n\n'); await navigator.clipboard.writeText(`${item.question}\n\n${item.quickAnswer}\n\n${texts}`); this.notifications.success('Resposta copiada.'); }
+  async share(item: ApologeticsObjection): Promise<void> { if (navigator.share) await navigator.share({ title: item.question, text: item.quickAnswer }); else await this.copyAnswer(item); }
+  showHistory(): void { this.loading.set(true); this.api.apologeticsHistory().subscribe({ next: v => { this.items.set(v); this.loading.set(false); }, error: () => this.loading.set(false) }); }
+  toggleFavoritesFilter(): void { this.favoritesOnly.update(value => !value); this.loadList(); }
+  nextTraining(): void { this.trainingIndex.update(v => (v + 1) % TRAINING.length); this.trainingChoice.set(null); }
+  statusLabel(s: ApologeticsContentStatus): string { return ({ DRAFT: 'Rascunho', THEOLOGICAL_REVIEW: 'Em revisão teológica', APPROVED: 'Aprovado', PUBLISHED: 'Publicado' })[s]; }
+  statusCount(s?: ApologeticsContentStatus): number { return s ? this.allAdminItems().filter(i => i.status === s).length : this.allAdminItems().length; }
+  newObjection(): void { this.editingId = undefined; this.form = this.emptyForm(); this.syncStrings(); this.editorOpen.set(true); }
+  newCategory(): void { const name = window.prompt('Nome da nova categoria:')?.trim(); if (!name) return; const description = window.prompt('Descrição da categoria (opcional):')?.trim(); this.api.createApologeticsCategory({ name, description }).subscribe({ next: () => { this.notifications.success('Categoria criada.'); this.loadCategories(); }, error: e => this.notifications.error(e?.error?.detail || 'Não foi possível criar a categoria.') }); }
+  edit(item: ApologeticsObjection): void { this.editingId = item.id; this.form = { categoryId: item.categoryId, question: item.question, questionVariations: item.questionVariations, keywords: item.keywords, quickAnswer: item.quickAnswer, fullAnswer: item.fullAnswer, scriptures: item.scriptures.map(p => ({ ...p })), practicalExample: item.practicalExample, suggestedDialogue: item.suggestedDialogue, continuationQuestion: item.continuationQuestion, relatedObjectionIds: item.relatedObjections.map(r => r.id), pastoralGuidance: item.pastoralGuidance, doctrinalReferences: item.doctrinalReferences, status: item.status }; this.syncStrings(); this.editorOpen.set(true); }
+  closeEditor(): void { this.editorOpen.set(false); }
+  addScripture(): void { this.form.scriptures.push({ book: '', chapter: '', verses: '', translation: '', translationLicense: '', text: '', explanation: '', displayOrder: this.form.scriptures.length }); }
+  removeScripture(i: number): void { this.form.scriptures.splice(i, 1); }
+  saveEditor(): void { this.form.questionVariations = this.lines(this.editorVariations); this.form.keywords = this.editorKeywords.split(',').map(v => v.trim()).filter(Boolean); this.form.doctrinalReferences = this.lines(this.editorDoctrine); this.form.relatedObjectionIds = this.editorRelated.split(',').map(Number).filter(v => Number.isInteger(v) && v > 0); this.saving.set(true); const req = this.editingId ? this.api.updateApologeticsObjection(this.editingId, this.form) : this.api.createApologeticsObjection(this.form); req.subscribe({ next: v => { this.saving.set(false); this.editorOpen.set(false); this.notifications.success('Conteúdo salvo.'); this.loadCategories(); this.loadList(); this.selected.set(v); }, error: e => { this.saving.set(false); this.notifications.error(e?.error?.detail || 'Não foi possível salvar.'); } }); }
+  exportJson(): void { this.api.exportApologeticsContent().subscribe(blob => { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'apologetica-conteudo.json'; a.click(); URL.revokeObjectURL(url); }); }
+  importJson(event: Event): void { const file = (event.target as HTMLInputElement).files?.[0]; if (!file) return; file.text().then(text => { const parsed = JSON.parse(text); this.api.importApologeticsContent(Array.isArray(parsed) ? parsed : parsed.objections).subscribe({ next: r => { this.notifications.success(`${r.created} criado(s), ${r.updated} atualizado(s).`); this.loadCategories(); this.loadList(); }, error: () => this.notifications.error('JSON inválido ou incompatível.') }); }).catch(() => this.notifications.error('Não foi possível ler o arquivo.')); }
+  private syncStrings(): void { this.editorVariations = this.form.questionVariations.join('\n'); this.editorKeywords = this.form.keywords.join(', '); this.editorDoctrine = this.form.doctrinalReferences.join('\n'); this.editorRelated = this.form.relatedObjectionIds.join(', '); }
+  private lines(v: string): string[] { return v.split(/\r?\n/).map(x => x.trim()).filter(Boolean); }
+  private emptyForm(): ApologeticsObjectionRequest { return { categoryId: this.categories()[0]?.id || 1, question: '', questionVariations: [], keywords: [], quickAnswer: '', fullAnswer: '', scriptures: [], practicalExample: '', suggestedDialogue: '', continuationQuestion: '', relatedObjectionIds: [], pastoralGuidance: '', doctrinalReferences: [], status: 'DRAFT' }; }
 }
