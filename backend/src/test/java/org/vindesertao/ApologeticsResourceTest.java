@@ -12,8 +12,13 @@ import static org.hamcrest.Matchers.equalTo;
 class ApologeticsResourceTest {
     @Test
     @TestSecurity(user = "admin@vindesertao.local", roles = "admin")
-    void exposesTheFullReviewQueueToAdministrators() {
+    void exposesThePublishedLibraryToAdministrators() {
         given().queryParam("status", "THEOLOGICAL_REVIEW")
+                .when().get("/apologetics/objections")
+                .then().statusCode(200)
+                .body("size()", equalTo(0));
+
+        given().queryParam("status", "PUBLISHED")
                 .when().get("/apologetics/objections")
                 .then().statusCode(200)
                 .body("size()", equalTo(170));
@@ -25,10 +30,16 @@ class ApologeticsResourceTest {
 
     @Test
     @TestSecurity(user = "lider@vindesertao.local", roles = "visualizador")
-    void neverExposesReviewContentToUsers() {
+    void exposesTheReadyToUseBiblicalContentToUsers() {
         given().when().get("/apologetics/objections")
                 .then().statusCode(200)
-                .body("size()", equalTo(0));
+                .body("size()", equalTo(170));
+
+        given().when().get("/apologetics/objections/existencia-de-deus-01")
+                .then().statusCode(200)
+                .body("status", equalTo("PUBLISHED"))
+                .body("scriptures.size()", equalTo(1))
+                .body("scriptures[0].translation", equalTo("Bíblia Livre (BLIVRE)"));
     }
 
     @Test
