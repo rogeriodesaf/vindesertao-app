@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/api.service';
@@ -120,7 +121,7 @@ export class EvangelisticSupportComponent implements OnInit {
   loadCategories(): void { this.api.apologeticsCategories().subscribe({ next: v => this.categories.set(v), error: () => this.notifications.error('Não foi possível carregar as categorias.') }); }
   loadList(): void { this.loading.set(true); this.api.apologeticsObjections({ q: this.query || undefined, categoryId: this.categoryId(), status: this.mode() === 'admin' ? this.statusFilter() : undefined, favorites: this.favoritesOnly() || undefined }).subscribe({ next: v => { this.items.set(v); if (this.mode() === 'admin' && !this.statusFilter() && !this.query) this.allAdminItems.set(v); this.loading.set(false); }, error: () => { this.loading.set(false); this.notifications.error('Não foi possível carregar o acervo.'); } }); }
   scheduleSearch(): void { clearTimeout(this.searchTimer); this.searchTimer = setTimeout(() => this.loadList(), 250); }
-  open(slug: string, addHistory = true): void { this.loading.set(true); this.api.apologeticsObjection(slug).subscribe({ next: v => { this.selected.set(v); if (addHistory) this.history.update(items => [...items, slug]); this.loading.set(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }, error: () => { this.loading.set(false); this.notifications.error('Esta resposta não está disponível.'); } }); }
+  open(slug: string, addHistory = true): void { this.loading.set(true); this.api.apologeticsObjection(slug).subscribe({ next: v => { this.selected.set(v); if (addHistory) this.history.update(items => [...items, slug]); this.loading.set(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }, error: (error: HttpErrorResponse) => { this.loading.set(false); const detail = typeof error.error?.detail === 'string' ? error.error.detail : ''; this.notifications.error(detail || (error.status === 404 ? 'Esta resposta ainda não foi publicada.' : 'Não foi possível abrir a resposta. Tente novamente.')); } }); }
   goBack(): void { const paths = this.history(); if (paths.length < 2) return; this.history.set(paths.slice(0, -1)); this.open(paths[paths.length - 2], false); }
   restart(): void { this.selected.set(null); this.history.set([]); this.categoryId.set(undefined); this.query = ''; this.loadList(); }
   toggleFavorite(item: ApologeticsObjection): void { this.api.toggleApologeticsFavorite(item.id).subscribe({ next: r => this.selected.update(v => v ? { ...v, favorite: r.favorite } : v) }); }

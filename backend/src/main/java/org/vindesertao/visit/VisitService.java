@@ -98,11 +98,11 @@ public class VisitService {
 
     @Transactional
     public void delete(Long id) {
-        if (!currentUser.isAdmin()) {
-            throw new ForbiddenException("Somente administradores podem excluir fichas de visita.");
+        if (!currentUser.isAdmin() && !currentUser.isLeader()) {
+            throw new ForbiddenException("Sem permissao para excluir esta visita.");
         }
         HouseholdVisit visit = getAllowed(id, true, currentUser.entity());
-        String before = snapshot(visit);
+        String before = deletionSnapshot(visit);
         visits.delete(visit);
         auditService.log("DELETE", "VISIT", id, before, null);
     }
@@ -293,6 +293,12 @@ public class VisitService {
     private boolean hasPhoto(HouseholdVisit visit) {
         return (visit.photoUrl != null && !visit.photoUrl.isBlank())
                 || (visit.photoData != null && !visit.photoData.isBlank());
+    }
+
+    private String deletionSnapshot(HouseholdVisit visit) {
+        return "{\"teamId\":" + (visit.team == null ? "null" : visit.team.id)
+                + ",\"responsibleUserId\":" + (visit.responsibleUser == null ? "null" : visit.responsibleUser.id)
+                + ",\"editionId\":" + (visit.edition == null ? "null" : visit.edition.id) + "}";
     }
 
     private String safe(String value) {

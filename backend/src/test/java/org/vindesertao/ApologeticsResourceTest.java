@@ -40,6 +40,10 @@ class ApologeticsResourceTest {
                 .body("status", equalTo("PUBLISHED"))
                 .body("scriptures.size()", equalTo(1))
                 .body("scriptures[0].translation", equalTo("Bíblia Livre (BLIVRE)"));
+
+        given().when().get("/apologetics/objections/existencia-de-deus-01")
+                .then().statusCode(200)
+                .body("slug", equalTo("existencia-de-deus-01"));
     }
 
     @Test

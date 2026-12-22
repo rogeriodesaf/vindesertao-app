@@ -1,23 +1,23 @@
 :root {
   color-scheme: light;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --color-background: #F7F2E9;
+  --color-background: #FAFBF8;
   --color-surface: #FFFFFF;
   --color-surface-elevated: #FFFFFF;
-  --color-text: #283325;
-  --color-text-secondary: #655A4E;
-  --color-border: #91836F;
-  --color-primary: #005B32;
-  --color-primary-strong: #004525;
-  --color-primary-readable: #005B32;
+  --color-text: #23372A;
+  --color-text-secondary: #697469;
+  --color-border: #CBD3C9;
+  --color-primary: #075A37;
+  --color-primary-strong: #04472B;
+  --color-primary-readable: #075A37;
   --color-accent: #A8510C;
   --color-accent-strong: #8D4208;
   --color-success: #246A36;
   --color-warning: #8C4A08;
   --color-error: #B42318;
   --color-field: #FFFFFF;
-  --color-hover: #F0E8DA;
-  --color-selected: #E4EFE1;
+  --color-hover: #E9EDE7;
+  --color-selected: #E1EDDE;
   --color-on-primary: #FFFFFF;
   --color-on-accent: #FFFFFF;
   --color-on-status: #FFFFFF;
@@ -26,7 +26,7 @@
   --color-success-surface: #EAF5E8;
   --color-warning-surface: #FFF3E5;
   --color-error-surface: #FDECEB;
-  --color-surface-soft: #F6F0E6;
+  --color-surface-soft: #F2F5F0;
   --page-texture: url('/assets/fundo-vinde-textura.jpg');
   --page-texture-wash: rgba(247, 242, 233, .88);
   --shadow: 0 14px 38px rgba(52, 39, 22, .12);
@@ -2190,3 +2190,115 @@ app-login .login-first-access a:hover { background: var(--color-hover); text-dec
 .status-pill[data-status="CLOSED"] { background: var(--color-hover); color: var(--muted) !important; }
 .status-pill[data-status="PREPARATION"] { background: var(--color-warning-surface); color: var(--color-warning) !important; }
 @media (max-width: 620px) { .edition-row { align-items: flex-start; flex-direction: column; } .edition-actions { justify-content: flex-start; } }
+
+/* Visitas 2026: mapa como superfície principal e controles flutuantes */
+app-visits {
+  --visit-green: #075A37;
+  --visit-soft-green: #E1EDDE;
+  --visit-control: #E9EDE7;
+  --visit-map-edge: clamp(12px, 2.4vw, 24px);
+  display: block;
+  background: #FAFBF8;
+}
+:root[data-theme="dark"] app-visits {
+  --visit-green: #7FD0A1;
+  --visit-soft-green: #203D31;
+  --visit-control: #24364D;
+  background: var(--color-background);
+}
+app-visits .map-search-row { width: min(620px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 8px; }
+app-visits .map-address-search {
+  min-width: 0;
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px 0 16px;
+  border: 1px solid color-mix(in srgb, var(--color-border) 72%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface) 97%, transparent);
+  box-shadow: 0 8px 24px rgba(26, 47, 35, .15);
+  backdrop-filter: blur(12px);
+}
+app-visits .map-address-search > svg { width: 20px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
+app-visits .map-address-search input { min-width: 0; min-height: 42px; padding: 0 5px; border: 0; outline: 0; background: transparent; box-shadow: none; color: var(--text); }
+app-visits .map-search-submit { width: 40px; min-width: 40px; min-height: 40px; padding: 0; border-radius: 999px; background: transparent; color: var(--visit-green); }
+app-visits .map-search-submit:hover { background: var(--visit-soft-green); }
+app-visits .map-search-submit svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.map-search-spinner { width: 17px; height: 17px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: visit-spin .7s linear infinite; }
+app-visits .map-options-menu { position: relative; pointer-events: auto; }
+app-visits .map-options-menu > summary { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--color-border) 72%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 97%, transparent); color: var(--text); box-shadow: 0 8px 24px rgba(26, 47, 35, .14); cursor: pointer; list-style: none; backdrop-filter: blur(12px); }
+app-visits .map-options-menu > summary::-webkit-details-marker { display: none; }
+app-visits .map-options-menu > summary svg, app-visits .map-option-action svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+app-visits .map-options-menu[open] > summary { background: var(--visit-soft-green); color: var(--visit-green); }
+app-visits .map-options-popover { position: absolute; top: 56px; right: 0; width: min(300px, calc(100vw - 24px)); max-height: min(56vh, 440px); display: grid; gap: 10px; overflow: auto; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--color-surface-elevated); color: var(--text); box-shadow: var(--shadow-elevated); }
+app-visits .map-options-popover > strong { font-size: 14px; }
+app-visits .map-options-popover > small, app-visits .map-options-label { color: var(--muted); font-size: 12px; }
+app-visits .map-option-action { width: 100%; min-height: 44px; justify-content: flex-start; gap: 10px; border-radius: 12px; background: var(--visit-control); color: var(--text); }
+app-visits .map-options-popover .visit-territory-legend { position: static; width: auto; max-height: none; display: grid; gap: 6px; overflow: visible; padding: 10px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
+app-visits .map-options-popover .visit-territory-legend > div { margin: 0; padding: 4px 0; }
+app-visits .map-location-button { position: absolute; z-index: 700; top: 80px; right: var(--visit-map-edge); bottom: auto; left: auto; width: 48px; min-width: 48px; min-height: 48px; display: inline-flex; padding: 0; border: 1px solid color-mix(in srgb, var(--color-border) 72%, transparent); border-radius: 16px; background: var(--color-surface); color: var(--visit-green); box-shadow: 0 8px 24px rgba(26, 47, 35, .17); }
+app-visits .map-location-button:hover { background: var(--visit-soft-green); }
+app-visits .map-location-button svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+app-visits .empty-territory-sheet { position: absolute; z-index: 650; right: max(76px, var(--visit-map-edge)); bottom: 20px; left: var(--visit-map-edge); max-width: 580px; padding: 4px 16px 14px; border: 1px solid color-mix(in srgb, var(--color-border) 72%, transparent); border-radius: 22px; background: color-mix(in srgb, var(--color-surface) 97%, transparent); color: var(--text); box-shadow: 0 12px 34px rgba(26, 47, 35, .18); backdrop-filter: blur(14px); }
+app-visits .territory-sheet-handle { width: 100%; min-height: 22px; padding: 0; background: transparent; }
+app-visits .territory-sheet-handle:hover { background: transparent; }
+app-visits .territory-sheet-handle span { width: 38px; height: 4px; border-radius: 999px; background: var(--line); }
+app-visits .territory-sheet-body { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 11px; }
+app-visits .territory-sheet-icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--visit-soft-green); color: var(--visit-green); font-family: Georgia, serif; font-weight: 800; }
+app-visits .territory-sheet-body strong { display: block; font-size: 14px; }
+app-visits .territory-sheet-body p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+app-visits .territory-sheet-body a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 12px; color: var(--visit-green); font-size: 13px; font-weight: 750; text-decoration: none; }
+app-visits .empty-territory-sheet.collapsed { width: 104px; right: auto; padding-bottom: 4px; }
+app-visits .empty-territory-sheet.collapsed .territory-sheet-body { display: none; }
+
+.mobile-user-avatar { width: 40px; min-width: 40px; min-height: 40px; padding: 0; border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-border)); border-radius: 50%; background: var(--color-selected); color: var(--color-primary-readable); font-size: 12px; font-weight: 800; letter-spacing: .03em; box-shadow: none; }
+.mobile-user-avatar:hover { background: var(--color-hover); }
+.mobile-nav-icon-shell { width: 36px; height: 27px; display: grid; place-items: center; border-radius: 999px; transition: background 180ms ease, color 180ms ease; }
+
+@media (max-width: 900px) {
+  body:has(app-visits) { overflow: hidden; }
+  body:has(app-visits) .mobile-topbar { position: fixed; inset: 0 0 auto; min-height: 52px; padding: calc(4px + env(safe-area-inset-top, 0px)) 12px 4px; border-color: color-mix(in srgb, var(--line) 60%, transparent); }
+  body:has(app-visits) .app-content > main { padding-top: calc(52px + env(safe-area-inset-top, 0px)); }
+  body:has(app-visits) .mobile-topbar .brand img { width: 46px; height: 36px; }
+  body:has(app-visits) .mobile-brand-copy strong { font-size: 14px; }
+  body:has(app-visits) .mobile-brand-copy small { font-size: 10px; font-weight: 500; }
+  app-visits { padding-top: 52px; }
+  app-visits .mobile-view-toggle { position: fixed; top: calc(52px + env(safe-area-inset-top, 0px)); right: 0; left: 0; gap: 3px; padding: 6px 12px; border: 0; background: var(--color-surface); }
+  app-visits .mobile-view-toggle::before { content: ''; position: absolute; inset: 6px 12px; border-radius: 999px; background: var(--visit-control); pointer-events: none; }
+  app-visits .mobile-view-toggle button { position: relative; min-height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 650; box-shadow: none; }
+  app-visits .mobile-view-toggle button.active { background: var(--visit-green); color: #fff; }
+  app-visits .workspace.mobile-map-view .map-panel { --map-mobile-edge: 12px; width: 100%; height: calc(100svh - 164px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); min-height: 360px; }
+  app-visits .workspace.mobile-map-view .map { min-height: 360px; }
+  app-visits .map-top-controls { top: 12px; right: 12px; left: 12px; }
+  app-visits .map-search-row { width: 100%; }
+  app-visits .map-address-search { min-height: 48px; }
+  app-visits .map-location-button { top: auto; right: 12px; bottom: 16px; left: auto; border-width: 1px; border-radius: 15px; }
+  app-visits .map-panel:has(.empty-territory-sheet) .map-location-button { bottom: 142px; }
+  app-visits .map-location-message { right: 68px; bottom: 22px; left: auto; max-width: calc(100% - 92px); }
+  app-visits .empty-territory-sheet { right: 12px; bottom: 28px; left: 12px; max-width: none; padding: 4px 13px 13px; border-radius: 20px; }
+  app-visits .territory-sheet-body { grid-template-columns: 32px minmax(0, 1fr); }
+  app-visits .territory-sheet-body a { grid-column: 2; justify-self: start; min-height: 36px; padding: 0; }
+  app-visits .empty-territory-sheet.collapsed { right: auto; width: 92px; }
+  app-visits .territory-status { right: 72px; bottom: 14px; left: 12px; }
+  app-visits .leaflet-control-zoom { display: none; }
+  app-visits .leaflet-control-attribution { max-width: calc(100vw - 12px); margin: 0 2px 2px 0 !important; }
+  .mobile-bottom-nav { min-height: 66px; padding-top: 4px; border-top-color: color-mix(in srgb, var(--line) 65%, transparent); box-shadow: 0 -6px 24px rgba(26, 47, 35, .08); }
+  .mobile-bottom-nav a, .mobile-bottom-nav button { min-height: 56px; gap: 1px; border-radius: 0; background: transparent !important; font-size: 10px; font-weight: 500; }
+  .mobile-bottom-nav a.active, .mobile-bottom-nav button.active { color: var(--color-primary-readable); }
+  .mobile-bottom-nav a.active .mobile-nav-icon-shell, .mobile-bottom-nav button.active .mobile-nav-icon-shell { background: var(--color-selected); }
+  .mobile-bottom-nav .nav-icon { width: 21px; height: 21px; stroke-width: 1.8; }
+}
+
+@media (max-width: 359.98px) {
+  app-visits .map-search-row { grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; }
+  app-visits .map-options-menu > summary { width: 44px; height: 46px; }
+  app-visits .territory-sheet-body p { font-size: 11px; }
+  .mobile-bottom-nav a, .mobile-bottom-nav button { font-size: 9px; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 900px) {
+  app-visits .workspace.mobile-map-view .map-panel { height: calc(100svh - 148px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); min-height: 240px; }
+  app-visits .empty-territory-sheet { max-width: 520px; }
+}

@@ -84,9 +84,7 @@ const icons = {
                 <small title="{{ displayName() }} — {{ userRoleLabel() }}">{{ displayName() }} • {{ userRoleLabel() }}</small>
               </span>
             </a>
-            <button type="button" class="secondary mobile-theme-toggle" [attr.aria-label]="theme.label()" [attr.title]="theme.label()" (click)="theme.cycle()">
-              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="theme.activeTheme() === 'dark' ? icons.moon : icons.sun"></path></svg>
-            </button>
+            <button type="button" class="mobile-user-avatar" [attr.aria-label]="theme.label()" [attr.title]="displayName() + ' — toque para ' + theme.label().toLowerCase()" (click)="theme.cycle()">{{ userInitials() }}</button>
           </header>
           <main><router-outlet /></main>
           <footer class="app-footer">
@@ -122,12 +120,12 @@ const icons = {
       <nav class="mobile-bottom-nav" aria-label="Ações principais">
         @for (item of mobilePrimaryItems(); track item.path) {
           <a [routerLink]="item.path" routerLinkActive="active" (click)="closeMenu()">
-            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item.icon"></path></svg>
+            <span class="mobile-nav-icon-shell"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item.icon"></path></svg></span>
             <span>{{ item.shortLabel }}</span>
           </a>
         }
         <button type="button" [class.active]="menuOpen()" [attr.aria-expanded]="menuOpen()" aria-controls="mobile-more-menu" (click)="toggleMenu()">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>
+          <span class="mobile-nav-icon-shell"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg></span>
           <span>Mais</span>
         </button>
       </nav>
@@ -228,6 +226,11 @@ export class AppComponent {
 
   displayName(): string {
     return this.auth.user()?.name?.trim() || 'Usuário';
+  }
+
+  userInitials(): string {
+    const parts = this.displayName().split(/\s+/).filter(Boolean);
+    return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0]?.slice(0, 2) || 'US').toUpperCase();
   }
 
   userRoleLabel(): string {

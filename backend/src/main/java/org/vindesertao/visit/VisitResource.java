@@ -80,7 +80,7 @@ public class VisitResource {
 
     @DELETE
     @Path("/{id}")
-    @RolesAllowed("admin")
+    @RolesAllowed({"admin", "lider"})
     public Response delete(@PathParam("id") Long id) {
         visitService.delete(id);
         return Response.noContent().build();

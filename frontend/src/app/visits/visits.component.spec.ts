@@ -8,7 +8,7 @@ describe('VisitsComponent map lifecycle', () => {
     component = new (VisitsComponent as any)(
       {},
       {},
-      {},
+      { user: () => null },
       { run: (callback: () => unknown) => callback() },
       {},
       {},

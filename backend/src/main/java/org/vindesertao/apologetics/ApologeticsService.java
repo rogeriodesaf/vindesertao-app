@@ -6,6 +6,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotFoundException;
+import org.jboss.logging.Logger;
 import org.vindesertao.audit.AuditService;
 import org.vindesertao.auth.CurrentUser;
 
@@ -16,9 +17,11 @@ import java.util.stream.Collectors;
 
 @ApplicationScoped
 public class ApologeticsService {
+    private static final Logger LOG = Logger.getLogger(ApologeticsService.class);
     @Inject ObjectMapper mapper;
     @Inject CurrentUser currentUser;
     @Inject AuditService auditService;
+    @Inject ApologeticsHistoryRecorder historyRecorder;
 
     public List<ApologeticsDtos.CategoryResponse> categories(boolean admin) {
         return ApologeticsCategory.<ApologeticsCategory>list("order by displayOrder, name").stream()
@@ -54,7 +57,13 @@ public class ApologeticsService {
         ApologeticsObjection row = ApologeticsObjection.<ApologeticsObjection>find("slug", slug).firstResultOptional()
                 .orElseThrow(() -> new NotFoundException("Objeção não encontrada."));
         if (!admin && row.status != ContentStatus.PUBLISHED) throw new NotFoundException("Objeção não encontrada.");
-        if (recordHistory) recordHistory(row);
+        if (recordHistory) {
+            try {
+                historyRecorder.record(row);
+            } catch (RuntimeException exception) {
+                LOG.warnf(exception, "Nao foi possivel registrar o historico da objecao %s", row.slug);
+            }
+        }
         return response(row, admin);
     }
 
@@ -201,13 +210,6 @@ public class ApologeticsService {
             ObjectionRelation relation = new ObjectionRelation();
             relation.source = row; relation.target = target; relation.displayOrder = order++; relation.persist();
         }
-    }
-
-    private void recordHistory(ApologeticsObjection row) {
-        var user = currentUser.entity();
-        ApologeticsStudyHistory item = ApologeticsStudyHistory.<ApologeticsStudyHistory>find("user.id = ?1 and objection.id = ?2", user.id, row.id).firstResult();
-        if (item == null) { item = new ApologeticsStudyHistory(); item.user = user; item.objection = row; item.viewCount = 0; item.persist(); }
-        item.viewCount++; item.viewedAt = OffsetDateTime.now();
     }
 
     private Set<Long> favoriteIds() {

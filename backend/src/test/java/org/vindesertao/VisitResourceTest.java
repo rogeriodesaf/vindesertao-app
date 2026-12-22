@@ -29,6 +29,7 @@ class VisitResourceTest {
     private static final long OTHER_TEAM_ID = 9002L;
     private static final long PROJECTIST_ID = 9003L;
     private static final long VISIBLE_OTHER_TEAM_ID = 9004L;
+    private static final long DELETE_OTHER_TEAM_ID = 9005L;
     private static final String PROJECTIST_EMAIL = "projetista.edicao@vindesertao.local";
 
     @Inject
@@ -271,6 +272,60 @@ class VisitResourceTest {
             QuarkusTransaction.requiringNew().run(() -> {
                 HouseholdVisit.deleteById(ids[0]);
                 Team.deleteById(ids[1]);
+            });
+        }
+    }
+
+    @Test
+    @TestSecurity(user = "admin@vindesertao.local", roles = {"admin", "lider"})
+    void combinedAdminAndLeaderRolesKeepGlobalDeleteAccess() {
+        Long visitId = QuarkusTransaction.requiringNew().call(() -> {
+            AppUser leader = AppUser.<AppUser>find("email", "lider@vindesertao.local").firstResult();
+            HouseholdVisit visit = testVisit("Visita com perfis cumulativos", leader, Team.findById(1L));
+            visit.edition = Edition.<Edition>find("status", EditionStatus.ACTIVE).firstResult();
+            return visit.id;
+        });
+        try {
+            given().when().delete("/visits/" + visitId).then().statusCode(204);
+        } finally {
+            QuarkusTransaction.requiringNew().run(() -> {
+                AuditLog.delete("entityId", visitId);
+                HouseholdVisit.deleteById(visitId);
+            });
+        }
+    }
+
+    @Test
+    @TestSecurity(user = "lider@vindesertao.local", roles = "lider")
+    void leaderDeletesOnlyVisitFromOwnTeamAndAuditsIt() {
+        Long[] ids = QuarkusTransaction.requiringNew().call(() -> {
+            AppUser leader = AppUser.<AppUser>find("email", "lider@vindesertao.local").firstResult();
+            Edition edition = Edition.<Edition>find("status", EditionStatus.ACTIVE).firstResult();
+            Team otherTeam = new Team();
+            otherTeam.id = DELETE_OTHER_TEAM_ID;
+            otherTeam.name = "Equipe temporaria para exclusao";
+            otherTeam.edition = edition;
+            otherTeam.persist();
+            HouseholdVisit own = testVisit("Visita da equipe", leader, leader.team);
+            own.edition = edition;
+            HouseholdVisit other = testVisit("Visita de outra equipe", leader, otherTeam);
+            other.edition = edition;
+            return new Long[]{own.id, other.id};
+        });
+
+        try {
+            given().when().delete("/visits/" + ids[0]).then().statusCode(204);
+            given().when().get("/visits/" + ids[0]).then().statusCode(404);
+            given().when().delete("/visits/" + ids[1]).then().statusCode(403);
+            given().when().get("/visits/" + ids[1]).then().statusCode(403);
+            assertEquals(1L, AuditLog.count("action = ?1 and entityType = ?2 and entityId = ?3", "DELETE", "VISIT", ids[0]));
+        } finally {
+            QuarkusTransaction.requiringNew().run(() -> {
+                AuditLog.delete("entityId", ids[0]);
+                AuditLog.delete("entityId", ids[1]);
+                HouseholdVisit.deleteById(ids[0]);
+                HouseholdVisit.deleteById(ids[1]);
+                Team.deleteById(DELETE_OTHER_TEAM_ID);
             });
         }
     }

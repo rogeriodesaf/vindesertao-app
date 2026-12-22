@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { SlicePipe } from '@angular/common';
 import { AfterViewInit, Component, NgZone, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import * as L from 'leaflet';
 import { FileSource, PMTiles } from 'pmtiles';
 import { leafletLayer } from 'protomaps-leaflet';
@@ -35,7 +36,7 @@ interface VisitFormDraft {
 @Component({
   selector: 'app-visits',
   standalone: true,
-  imports: [FormsModule, SlicePipe, ListCardComponent, EmptyStateComponent, FormSectionComponent, DatePickerComponent, DateRangeFilterComponent],
+  imports: [FormsModule, RouterLink, SlicePipe, ListCardComponent, EmptyStateComponent, FormSectionComponent, DatePickerComponent, DateRangeFilterComponent],
   host: {
     '(document:keydown.escape)': 'closePhoto(); closeVisitDetails()'
   },
@@ -48,31 +49,43 @@ interface VisitFormDraft {
       @if (shouldMountMap()) {
         <div class="map-panel">
           <div class="map-top-controls">
-            <div class="map-toolbar">
-              <input placeholder="Buscar endereço" [(ngModel)]="searchText" (keyup.enter)="searchAddress()">
-              <button type="button" [disabled]="searchingAddress()" (click)="searchAddress()">{{ searchingAddress() ? 'Buscando...' : 'Buscar' }}</button>
-              @if (!isViewer()) { <button type="button" class="secondary" [disabled]="exporting()" (click)="downloadExcel()">{{ exporting() ? 'Gerando...' : 'Excel' }}</button> }
-            </div>
-            @if (territories().length) {
-              <details class="visit-territory-legend">
-                <summary>Territórios</summary>
-                @for (territory of territories(); track territory.id) {
-                  <div>
-                    <span [style.background]="territory.color"></span>
-                    <strong>{{ territory.teamName || territory.name }}</strong>
-                    <small>{{ territory.houseCount || 0 }} casas</small>
-                  </div>
-                }
+            <div class="map-search-row">
+              <div class="map-address-search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.3-4.3m2.3-5.2a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"></path></svg>
+                <input aria-label="Buscar endereço" placeholder="Buscar endereço" [(ngModel)]="searchText" (keyup.enter)="searchAddress()">
+                <button type="button" class="map-search-submit" [disabled]="searchingAddress()" aria-label="Executar busca" (click)="searchAddress()">
+                  @if (searchingAddress()) { <span class="map-search-spinner" aria-hidden="true"></span> } @else { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg> }
+                </button>
+              </div>
+              <details class="map-options-menu">
+                <summary aria-label="Filtros e opções" title="Filtros e opções"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h2m4 0h10M14 4v6M10 14v6"></path></svg></summary>
+                <div class="map-options-popover">
+                  <strong>Mapa e dados</strong>
+                  @if (!isViewer()) { <button type="button" class="map-option-action" [disabled]="exporting()" (click)="downloadExcel()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14"></path></svg>{{ exporting() ? 'Gerando Excel...' : 'Exportar Excel' }}</button> }
+                  @if (territories().length) {
+                    <div class="visit-territory-legend"><span class="map-options-label">Territórios visíveis</span>
+                      @for (territory of territories(); track territory.id) { <div><span [style.background]="territory.color"></span><strong>{{ territory.teamName || territory.name }}</strong><small>{{ territory.houseCount || 0 }} casas</small></div> }
+                    </div>
+                  } @else { <small>Nenhum território disponível.</small> }
+                </div>
               </details>
-            }
+            </div>
           </div>
           <div id="visit-map" class="map"></div>
           <button type="button" class="map-location-button" [disabled]="locatingMap()"
             aria-label="Centralizar na minha localização" title="Minha localização" (click)="locateUser(true)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3m0 14v3M2 12h3m14 0h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"></path></svg>
           </button>
-          @if (mapLocationMessage()) { <div class="map-location-message">{{ mapLocationMessage() }}</div> }
-          @if (territoryStatus() && !territoryNoticeDismissed()) {
+          @if (mapLocationMessage() && locatingMap()) { <div class="map-location-message">{{ mapLocationMessage() }}</div> }
+          @if (!loadingTerritories() && !territories().length && !isViewer()) {
+            <section class="empty-territory-sheet" [class.collapsed]="territorySheetCollapsed()" aria-live="polite">
+              <button type="button" class="territory-sheet-handle" [attr.aria-expanded]="!territorySheetCollapsed()" aria-label="Recolher ou expandir aviso" (click)="toggleTerritorySheet()"><span></span></button>
+              <div class="territory-sheet-body"><span class="territory-sheet-icon" aria-hidden="true">i</span><div><strong>Nenhum território publicado</strong><p>Sua equipe ainda não possui territórios disponíveis.</p></div>
+                @if (isAdmin()) { <a routerLink="/territories">Gerenciar territórios</a> }
+              </div>
+            </section>
+          }
+          @if (territories().length && territoryStatus() && !territoryNoticeDismissed()) {
             <div class="territory-status" [class.outside]="territoryOutside()" role="status">
               <span>
                 <span class="territory-status-full">Apenas territórios autorizados são exibidos. As restrições serão aplicadas ao salvar.</span>
@@ -303,12 +316,12 @@ interface VisitFormDraft {
             @if (visit.streetViewUrl) { <div><dt>Street View</dt><dd><a [href]="visit.streetViewUrl" target="_blank" rel="noopener">Abrir localização</a></dd></div> }
             @if (visit.updatedAt) { <div><dt>Última atualização</dt><dd>{{ formatDate(visit.updatedAt) }}</dd></div> }
           </dl>
-          @if (canEditVisit(visit) || isAdmin()) {
+          @if (canEditVisit(visit) || canDeleteVisit(visit)) {
             <div class="actions">
               @if (canEditVisit(visit)) {
                 <button type="button" (click)="edit(visit)">Editar</button>
               }
-              @if (isAdmin()) {
+              @if (canDeleteVisit(visit)) {
                 <button type="button" class="secondary" [disabled]="deletingId() === visit.id"
                   (click)="deleteVisit(visit)">{{ deletingId() === visit.id ? 'Excluindo...' : 'Excluir' }}</button>
               }
@@ -371,6 +384,7 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
   territoryStatus = signal('');
   territoryOutside = signal(false);
   territoryNoticeDismissed = signal(this.isTerritoryNoticeDismissed());
+  territorySheetCollapsed = signal(false);
   openSection = signal<VisitFormSection | null>('basic');
   sectionError = signal<VisitFormSection | null>(null);
   locationActionsOpen = signal(false);
@@ -386,6 +400,7 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
   private map?: L.Map;
   private marker?: L.Marker;
   private userLocationMarker?: L.CircleMarker;
+  private userAccuracyCircle?: L.Circle;
   private userCoordinates?: L.LatLngTuple;
   private visitLayer = L.layerGroup();
   private territoryLayer = L.layerGroup();
@@ -445,6 +460,10 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
     } catch {
       // O aviso continua fechado enquanto esta instância da tela estiver ativa.
     }
+  }
+
+  toggleTerritorySheet(): void {
+    this.territorySheetCollapsed.update(value => !value);
   }
 
   private isTerritoryNoticeDismissed(): boolean {
@@ -879,7 +898,7 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   deleteVisit(visit: Visit): void {
-    if (!this.isAdmin() || !visit.id || this.deletingId()) return;
+    if (!this.canDeleteVisit(visit) || !visit.id || this.deletingId()) return;
     if (!window.confirm(`Excluir a visita de ${visit.personName}? Esta ação não pode ser desfeita.`)) return;
     this.deletingId.set(visit.id);
     this.api.deleteVisit(visit.id).pipe(finalize(() => this.deletingId.set(null))).subscribe({
@@ -887,10 +906,11 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
         this.visits.update(items => items.filter(item => item.id !== visit.id));
         this.renderMarkers(this.visits());
         this.closeVisitDetails();
+        if (this.editingId() === visit.id) this.resetForm();
         this.notifications.success('Visita excluída com sucesso.');
         this.loadVisits();
       },
-      error: () => this.fail('Não foi possível excluir a visita.')
+      error: () => this.error.set('Não foi possível excluir a visita.')
     });
   }
 
@@ -899,7 +919,7 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.canEditVisit(visit)) {
       actions.push({ id: 'edit', label: 'Editar', icon: 'edit' });
     }
-    if (this.isAdmin()) {
+    if (this.canDeleteVisit(visit)) {
       actions.push({
         id: 'delete',
         label: this.deletingId() === visit.id ? 'Excluindo...' : 'Excluir',
@@ -983,6 +1003,7 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.marker = undefined;
     this.userLocationMarker = undefined;
+    this.userAccuracyCircle = undefined;
     this.userCoordinates = undefined;
     this.visitLayer.clearLayers();
     this.territoryLayer.clearLayers();
@@ -1044,6 +1065,8 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
           this.userCoordinates = undefined;
           this.userLocationMarker?.remove();
           this.userLocationMarker = undefined;
+          this.userAccuracyCircle?.remove();
+          this.userAccuracyCircle = undefined;
           this.locatingMap.set(false);
           this.mapLocationMessage.set('Você está fora das áreas offline de Rio Tinto e João Pessoa. O mapa da missão foi mantido.');
           this.centerMissionCity();
@@ -1053,12 +1076,22 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
         this.userCoordinates = point;
+        const accuracy = Math.max(1, position.coords.accuracy || 1);
         if (this.userLocationMarker) this.userLocationMarker.setLatLng(point);
         else {
           this.userLocationMarker = L.circleMarker(point, {
             radius: 9, color: '#ffffff', weight: 3, fillColor: '#1976d2', fillOpacity: 1
           }).bindPopup('Você está aqui');
           this.userLocationMarker.addTo(this.map as L.Map);
+        }
+        if (this.userAccuracyCircle) {
+          this.userAccuracyCircle.setLatLng(point).setRadius(accuracy);
+        } else {
+          this.userAccuracyCircle = L.circle(point, {
+            radius: accuracy, color: '#1976d2', weight: 1, opacity: .7, fillColor: '#4da3ff', fillOpacity: .14,
+            interactive: false
+          }).addTo(this.map as L.Map);
+          this.userAccuracyCircle.bringToBack();
         }
         this.locatingMap.set(false);
         this.updateGpsTerritoryStatus(point);
@@ -1285,6 +1318,13 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
       || (!!visit.createdBy && visit.createdBy.toLowerCase() === user.email.toLowerCase());
     if (ownsVisit) return true;
     return user.roles.includes('lider') && visit.teamId != null && visit.teamId === user.teamId;
+  }
+
+  canDeleteVisit(visit: Visit): boolean {
+    const user = this.auth.user();
+    if (!user || !visit.id) return false;
+    return user.roles.includes('admin')
+      || (user.roles.includes('lider') && visit.teamId != null && visit.teamId === user.teamId);
   }
 
   adminEditing(): boolean {
