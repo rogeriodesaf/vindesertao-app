@@ -6,6 +6,7 @@ import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
@@ -44,6 +45,20 @@ class ApologeticsResourceTest {
         given().when().get("/apologetics/objections/existencia-de-deus-01")
                 .then().statusCode(200)
                 .body("slug", equalTo("existencia-de-deus-01"));
+    }
+
+    @Test
+    @TestSecurity(user = "lider@vindesertao.local", roles = "projetista")
+    void explainsAllegedBibleContradictionsClearlyAndFromAReformedPosition() {
+        given().when().get("/apologetics/objections/autoridade-confiabilidade-biblia-04")
+                .then().statusCode(200)
+                .body("status", equalTo("PUBLISHED"))
+                .body("quickAnswer", containsString("diferença não é contradição"))
+                .body("fullAnswer", containsString("Defina contradição"))
+                .body("fullAnswer", containsString("a Escritura interpreta a Escritura"))
+                .body("scriptures.size()", equalTo(2))
+                .body("scriptures[1].book", equalTo("2 Pedro"))
+                .body("doctrinalReferences.size()", equalTo(6));
     }
 
     @Test
