@@ -80,6 +80,10 @@ class ApologeticsResourceTest {
             assertFalse(response.jsonPath().getString("practicalExample").isBlank(), slug);
             assertFalse(response.jsonPath().getString("suggestedDialogue").isBlank(), slug);
             assertTrue(response.jsonPath().getList("scriptures").size() >= 1, slug);
+            response.jsonPath().getList("scriptures.translation", String.class)
+                    .forEach(translation -> assertEquals("Nova Almeida Atualizada (NAA)", translation, slug));
+            response.jsonPath().getList("scriptures.translationLicense", String.class)
+                    .forEach(license -> assertTrue(license.contains("© 2017 Sociedade Bíblica do Brasil"), slug));
             assertTrue(response.jsonPath().getList("doctrinalReferences").size() >= 4, slug);
         }
         assertEquals(9, quickAnswers.size(), "As respostas rápidas não podem repetir o modelo genérico");

@@ -145,12 +145,12 @@ export class EvangelisticSupportComponent implements OnInit {
   goBack(): void { const paths = this.history(); if (paths.length < 2) return; this.history.set(paths.slice(0, -1)); this.open(paths[paths.length - 2], false); }
   restart(): void { this.selected.set(null); this.history.set([]); this.categoryId.set(undefined); this.query = ''; this.loadList(); }
   toggleFavorite(item: ApologeticsObjection): void { this.api.toggleApologeticsFavorite(item.id).subscribe({ next: r => this.selected.update(v => v ? { ...v, favorite: r.favorite } : v) }); }
-  async copyAnswer(item: ApologeticsObjection): Promise<void> { const texts = item.scriptures.map(p => `${p.book} ${p.chapter}:${p.verses} — ${p.translation}\n“${p.text}”`).join('\n\n'); await navigator.clipboard.writeText(`${item.question}\n\n${item.quickAnswer}\n\n${texts}`); this.notifications.success('Resposta copiada.'); }
+  async copyAnswer(item: ApologeticsObjection): Promise<void> { const texts = item.scriptures.map(p => `${p.book} ${p.chapter}:${p.verses} — ${p.translation}\n“${p.text}”\n${p.translationLicense}`).join('\n\n'); await navigator.clipboard.writeText(`${item.question}\n\n${item.quickAnswer}\n\n${texts}`); this.notifications.success('Resposta copiada.'); }
   share(item: ApologeticsObjection): void {
     this.shareCard.set({ kind: 'answer', label: 'Resposta para uma conversa real', title: item.question, text: item.quickAnswer, context: item.categoryName });
   }
   openScriptureShare(passage: ScripturePassage): void {
-    this.shareCard.set({ kind: 'scripture', label: `A Palavra · ${passage.translation}`, title: `${passage.book} ${passage.chapter}:${passage.verses}`, text: passage.text });
+    this.shareCard.set({ kind: 'scripture', label: `A Palavra · ${passage.translation}`, title: `${passage.book} ${passage.chapter}:${passage.verses}`, text: passage.text, context: passage.translationLicense });
   }
   openCitationShare(reference: string, item: ApologeticsObjection): void {
     this.shareCard.set({ kind: 'citation', label: 'Teologia reformada', title: 'Para aprofundar', text: reference, context: `Tema: ${item.question}` });
