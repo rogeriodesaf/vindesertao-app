@@ -198,7 +198,9 @@ export class EvangelisticSupportComponent implements OnInit {
     this.shareBusy.set(true);
     try {
       const file = await this.createShareFile(card);
-      const shareData: ShareData = { title: card.title, text: this.cardShareText(card), files: [file] };
+      const shareData: ShareData = destination === 'whatsapp'
+        ? { files: [file] }
+        : { title: card.title, text: this.cardShareText(card), files: [file] };
       if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
         await navigator.share(shareData);
         this.notifications.success(destination === 'stories' ? 'Card enviado ao compartilhamento. Selecione o Instagram Stories.' : 'Card enviado ao compartilhamento. Selecione o WhatsApp.');
@@ -206,8 +208,8 @@ export class EvangelisticSupportComponent implements OnInit {
       }
       this.downloadFile(file);
       if (destination === 'whatsapp') {
-        window.open(`https://wa.me/?text=${encodeURIComponent(this.cardShareText(card))}`, '_blank', 'noopener,noreferrer');
-        this.notifications.info('A imagem foi baixada. Anexe o card na conversa do WhatsApp aberta.');
+        window.open('https://wa.me/', '_blank', 'noopener,noreferrer');
+        this.notifications.info('A imagem foi baixada sem legenda. Anexe somente o card na conversa do WhatsApp.');
       } else {
         this.notifications.info('A imagem foi baixada. Abra o Instagram e selecione o card no seu Story.');
       }
@@ -240,7 +242,15 @@ export class EvangelisticSupportComponent implements OnInit {
     const logo = await this.loadShareLogo();
     const logoWidth = 330;
     const logoHeight = logo.height * (logoWidth / logo.width);
-    context.drawImage(logo, 375, 105, logoWidth, logoHeight);
+    context.save();
+    context.shadowColor = 'rgba(0,0,0,.18)';
+    context.shadowBlur = 28;
+    context.fillStyle = 'rgba(255,253,247,.96)';
+    context.beginPath();
+    context.roundRect(330, 70, 420, 250, 38);
+    context.fill();
+    context.restore();
+    context.drawImage(logo, 375, 110, logoWidth, logoHeight);
 
     context.textAlign = 'center';
     context.fillStyle = '#f4c56c';
