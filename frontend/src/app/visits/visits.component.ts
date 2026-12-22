@@ -22,7 +22,7 @@ import { FormSectionComponent } from '../shared/form-section.component';
 import { DatePickerComponent } from '../shared/date-picker.component';
 import { DateRangeFilterComponent } from '../shared/date-range-filter.component';
 
-type VisitFormSection = 'basic' | 'location' | 'photo' | 'more' | 'visits';
+type VisitFormSection = 'basic' | 'location' | 'prayer' | 'more' | 'visits';
 type LocationSource = 'none' | 'gps' | 'map' | 'manual' | 'address';
 type VisitMarkerCategory = 'common' | 'photo' | 'prayer';
 type VisitHistoryState = 'loading' | 'loaded' | 'cached' | 'not-downloaded';
@@ -100,11 +100,8 @@ interface VisitFormDraft {
 
       <aside class="side-panel">
         @if (canManageVisits()) {
-          <section class="offline-card" [class.offline-card-warning]="!online() || offlineQueue.pendingCount() > 0">
-            <div>
-              <strong>{{ online() ? 'Modo online' : 'Sem internet' }}</strong>
-              <span>{{ offlineStatusText() }}</span>
-            </div>
+          <section class="offline-card" [class.compact]="online() && offlineQueue.pendingCount() === 0" [class.offline-card-warning]="!online() || offlineQueue.pendingCount() > 0">
+            <div class="connection-status"><span class="connection-dot" aria-hidden="true"></span><div><strong>{{ online() ? 'Online' : 'Sem internet' }}</strong>@if (!online() || offlineQueue.pendingCount() > 0) { <span>{{ offlineStatusText() }}</span> }</div></div>
             @if (offlineQueue.pendingCount() > 0) {
               <div class="offline-actions">
                 <button type="button" class="secondary" [disabled]="offlineQueue.syncing()" (click)="syncOfflineVisits()">
@@ -115,16 +112,7 @@ interface VisitFormDraft {
                 </button>
               </div>
             }
-            <div class="offline-actions">
-              <button type="button" class="secondary" [disabled]="offlinePackageBusy() || !online()" (click)="prepareFieldOffline()">
-                {{ offlinePackageBusy() ? 'Preparando...' : 'Preparar mapa offline' }}
-              </button>
-            </div>
-            @if (offlinePackageMetadata(); as metadata) {
-              <small>Mapa preparado em {{ formatDate(metadata.updatedAt) }} · {{ metadata.visitCount }} casas</small>
-            } @else {
-              <small class="error">Este aparelho ainda nao foi preparado para o trabalho sem internet.</small>
-            }
+            <details class="offline-tools"><summary>Opções offline</summary><div class="offline-actions"><button type="button" class="secondary" [disabled]="offlinePackageBusy() || !online()" (click)="prepareFieldOffline()">{{ offlinePackageBusy() ? 'Preparando...' : 'Preparar mapa offline' }}</button></div>@if (offlinePackageMetadata(); as metadata) { <small>Mapa preparado em {{ formatDate(metadata.updatedAt) }} · {{ metadata.visitCount }} casas</small> } @else { <small class="error">Mapa offline ainda não preparado.</small> }</details>
           </section>
           @if (pendingOpen() && offlineQueue.pendingItems().length) {
             <section class="pending-list" aria-label="Fichas pendentes">
@@ -146,7 +134,7 @@ interface VisitFormDraft {
         }
 
         @if (canModifyVisit()) {
-          <h2 class="visit-form-title">{{ editingId() ? 'Editar visita' : 'Nova visita' }}</h2>
+          <div class="visit-form-heading"><div><h2 class="visit-form-title">{{ editingId() ? 'Editar visita' : 'Nova visita' }}</h2><p>Registre o essencial em menos de um minuto.</p></div><span [class.complete]="requiredFieldsRemaining() === 0">{{ requiredFieldsRemaining() ? requiredFieldsRemaining() + ' obrigatório(s) restante(s)' : 'Pronto para salvar' }}</span></div>
           @if (isAdmin() && !editingId()) {
             <label class="visit-team-selector" for="visit-team">Equipe da visita
               <select id="visit-team" name="teamId" [(ngModel)]="form.teamId" required>
@@ -159,14 +147,12 @@ interface VisitFormDraft {
             </label>
           }
           <form #visitForm="ngForm" class="visit-accordion-form" novalidate (ngSubmit)="save(visitForm)">
-            <app-form-section title="Informações básicas" subtitle="Dados principais da visita" icon="person" tone="cyan" sectionId="visit-basic"
+            <app-form-section title="Pessoa" subtitle="Identificação e interesse" icon="person" tone="cyan" sectionId="visit-basic"
               [open]="openSection() === 'basic'" [error]="sectionError() === 'basic'" (toggle)="toggleSection('basic')">
               <label for="visit-person-name">Nome da pessoa<input id="visit-person-name" name="personName" [(ngModel)]="form.personName" required [attr.aria-invalid]="sectionError() === 'basic' && !form.personName ? true : null" aria-describedby="visit-person-error"></label>
               @if (sectionError() === 'basic' && !form.personName) { <small id="visit-person-error" class="field-error">Informe o nome da pessoa.</small> }
               <label for="visit-phone">Telefone<input id="visit-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="(83) 99999-9999" [ngModel]="form.phone" (ngModelChange)="updatePhone($event)"></label>
-              <label class="check-row" for="visit-wants"><input id="visit-wants" name="wantsVisits" type="checkbox" [(ngModel)]="form.wantsVisits"> Deseja receber visitas?</label>
-              <label for="visit-prayer">Pedido de oração<textarea id="visit-prayer" name="prayerRequest" [(ngModel)]="form.prayerRequest"></textarea></label>
-              <label for="visit-notes">Observações<textarea id="visit-notes" name="notes" [(ngModel)]="form.notes"></textarea></label>
+              <fieldset class="visit-interest"><legend>Deseja receber novas visitas?</legend><div><label [class.selected]="form.wantsVisits"><input name="wantsVisits" type="radio" [value]="true" [(ngModel)]="form.wantsVisits"> Sim</label><label [class.selected]="!form.wantsVisits"><input name="wantsVisits" type="radio" [value]="false" [(ngModel)]="form.wantsVisits"> Não</label></div></fieldset>
             </app-form-section>
 
             <app-form-section title="Localização" subtitle="Onde esta visita ocorreu" icon="location" tone="green" sectionId="visit-location"
@@ -180,6 +166,8 @@ interface VisitFormDraft {
                 }
                 <button type="button" [disabled]="geolocationState() === 'loading'" (click)="handleLocationAction()">{{ locationActionLabel() }}</button>
               </div>
+              <label for="visit-city">Cidade<input id="visit-city" name="city" autocomplete="address-level2" [(ngModel)]="form.city" required [attr.aria-invalid]="sectionError() === 'location' && !form.city ? true : null" aria-describedby="visit-city-error"></label>
+              @if (sectionError() === 'location' && !form.city) { <small id="visit-city-error" class="field-error">Informe a cidade.</small> }
               <details class="technical-details" [open]="technicalDetailsOpen()" (toggle)="technicalDetailsOpen.set($any($event.target).open)">
                 <summary>Detalhes técnicos</summary>
                 <div class="form-grid coordinates"><label for="visit-latitude">Latitude<input id="visit-latitude" name="latitude" type="number" step="any" [(ngModel)]="form.latitude" (ngModelChange)="manualCoordinatesChanged()"></label><label for="visit-longitude">Longitude<input id="visit-longitude" name="longitude" type="number" step="any" [(ngModel)]="form.longitude" (ngModelChange)="manualCoordinatesChanged()"></label></div>
@@ -187,17 +175,21 @@ interface VisitFormDraft {
               </details>
             </app-form-section>
 
-            <app-form-section title="Foto da casa" subtitle="Registre a casa visitada" icon="photo" tone="purple" sectionId="visit-photo"
-              [badge]="photoPreview() ? 'Foto anexada' : ''" [open]="openSection() === 'photo'" (toggle)="toggleSection('photo')">
-              <div class="photo-actions"><label class="button">Abrir câmera<input class="visually-hidden" type="file" accept="image/*" capture="environment" (change)="attachPhoto($event)"></label><label class="button secondary">Escolher da galeria<input class="visually-hidden" type="file" accept="image/*" (change)="attachPhoto($event)"></label></div>
-              @if (photoPreview()) { <div class="photo-preview"><img [src]="photoPreview()" alt="Foto anexada à ficha"><div><strong>{{ form.photoFileName || 'Foto anexada' }}</strong><small>Esta foto será salva junto com a ficha da casa.</small><button type="button" class="secondary" (click)="removePhoto()">Remover foto</button></div></div> }
+            <app-form-section title="Pedido de oração" subtitle="Escuta e acompanhamento" icon="info" tone="purple" sectionId="visit-prayer"
+              [badge]="form.prayerRequest ? 'Registrado' : ''" [open]="openSection() === 'prayer'" (toggle)="toggleSection('prayer')">
+              <label for="visit-prayer">Como podemos orar?<textarea id="visit-prayer" name="prayerRequest" rows="3" placeholder="Registre o pedido com as palavras da pessoa" [(ngModel)]="form.prayerRequest"></textarea></label>
+              <label for="visit-notes">Observações da conversa<textarea id="visit-notes" name="notes" rows="3" placeholder="Anotações úteis para o acompanhamento" [(ngModel)]="form.notes"></textarea></label>
             </app-form-section>
 
-            <app-form-section title="Mais informações" subtitle="Dados complementares" icon="info" tone="orange" sectionId="visit-more"
+            <app-form-section title="Informações opcionais" subtitle="Foto, endereço e dados complementares" icon="info" tone="orange" sectionId="visit-more"
               [open]="openSection() === 'more'" [error]="sectionError() === 'more'" (toggle)="toggleSection('more')">
+              <div class="optional-group">
+                <div><strong>Foto da casa</strong><small>Ajuda a equipe a reconhecer o local no retorno.</small></div>
+                <div class="photo-actions"><label class="button">Abrir câmera<input class="visually-hidden" type="file" accept="image/*" capture="environment" (change)="attachPhoto($event)"></label><label class="button secondary">Galeria<input class="visually-hidden" type="file" accept="image/*" (change)="attachPhoto($event)"></label></div>
+              </div>
+              @if (photoPreview()) { <div class="photo-preview"><img [src]="photoPreview()" alt="Foto anexada à ficha"><div><strong>{{ form.photoFileName || 'Foto anexada' }}</strong><small>Esta foto será salva junto com a ficha da casa.</small><button type="button" class="secondary" (click)="removePhoto()">Remover foto</button></div></div> }
               <div class="form-grid"><label for="visit-street">Rua<input id="visit-street" name="street" [(ngModel)]="form.street"></label><label for="visit-number">Número<input id="visit-number" name="number" [(ngModel)]="form.number"></label></div>
-              <div class="form-grid"><label for="visit-neighborhood">Bairro<input id="visit-neighborhood" name="neighborhood" [(ngModel)]="form.neighborhood"></label><label for="visit-city">Cidade<input id="visit-city" name="city" [(ngModel)]="form.city" required [attr.aria-invalid]="sectionError() === 'more' && !form.city ? true : null" aria-describedby="visit-city-error"></label></div>
-              @if (sectionError() === 'more' && !form.city) { <small id="visit-city-error" class="field-error">Informe a cidade.</small> }
+              <label for="visit-neighborhood">Bairro<input id="visit-neighborhood" name="neighborhood" autocomplete="address-level3" [(ngModel)]="form.neighborhood"></label>
               <label for="visit-address">Endereço manual<textarea id="visit-address" name="manualAddress" [(ngModel)]="form.manualAddress"></textarea></label>
               <div class="form-grid"><label for="visit-age">Idade<input id="visit-age" name="personAge" type="number" min="0" [(ngModel)]="form.personAge"></label><label for="visit-household">Moradores na casa<input id="visit-household" name="householdSize" type="number" min="0" [(ngModel)]="form.householdSize"></label></div>
               <label for="visit-reference">Ponto de referência<textarea id="visit-reference" name="referencePoint" [(ngModel)]="form.referencePoint"></textarea></label>
@@ -235,7 +227,7 @@ interface VisitFormDraft {
             }
             <div class="actions visit-form-actions">
               <button type="submit" class="save-visit" [class.loading]="saving()" [disabled]="saving()">{{ saving() ? 'Salvando...' : 'Salvar visita' }}</button>
-              <button type="button" class="secondary" [disabled]="saving()" (click)="resetForm()">{{ isAdmin() ? 'Cancelar edição' : 'Limpar' }}</button>
+              <details class="visit-form-more-actions"><summary aria-label="Mais ações" title="Mais ações">•••</summary><div><button type="button" class="secondary" [disabled]="saving()" (click)="resetForm()">{{ isAdmin() ? 'Cancelar edição' : 'Limpar formulário' }}</button></div></details>
             </div>
           </form>
           @if (locationActionsOpen()) {
@@ -833,7 +825,7 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.error.set('');
     if (form.invalid) {
       const invalidName = Object.keys(form.controls).find((name) => form.controls[name].invalid) || 'personName';
-      const section: VisitFormSection = invalidName === 'personName' ? 'basic' : 'more';
+      const section: VisitFormSection = invalidName === 'personName' ? 'basic' : invalidName === 'city' ? 'location' : 'more';
       this.openInvalidField(section, invalidName);
       this.fail('Preencha os campos obrigatórios antes de salvar.');
       return;
@@ -1133,6 +1125,14 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.openSection.update((current) => current === section ? null : section);
     this.sectionError.set(null);
     requestAnimationFrame(() => document.getElementById(`visit-${section === 'visits' ? 'team-history' : section}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+  }
+
+  requiredFieldsRemaining(): number {
+    let remaining = 0;
+    if (!this.form.personName.trim()) remaining += 1;
+    if (!this.form.city.trim()) remaining += 1;
+    if (this.isAdmin() && !this.editingId() && !this.form.teamId) remaining += 1;
+    return remaining;
   }
 
   locationHeadline(): string {

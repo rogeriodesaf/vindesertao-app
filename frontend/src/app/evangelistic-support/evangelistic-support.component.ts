@@ -5,10 +5,11 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { NotificationService } from '../core/notification.service';
-import { ApologeticsCategory, ApologeticsContentStatus, ApologeticsObjection, ApologeticsObjectionRequest, ApologeticsObjectionSummary } from '../core/models';
+import { ApologeticsCategory, ApologeticsContentStatus, ApologeticsObjection, ApologeticsObjectionRequest, ApologeticsObjectionSummary, ScripturePassage } from '../core/models';
 
 type ModuleMode = 'evangelism' | 'study' | 'training' | 'admin';
 interface TrainingScenario { profile: string; opening: string; options: Array<{ text: string; feedback: string; good: boolean }>; }
+interface SocialShareCard { kind: 'answer' | 'scripture' | 'citation'; label: string; title: string; text: string; context?: string; }
 
 const TRAINING: TrainingScenario[] = [
   { profile: 'Pessoa ateia', opening: '“Eu não vejo nenhuma razão para acreditar em Deus.”', options: [
@@ -84,11 +85,11 @@ const TRAINING: TrainingScenario[] = [
         @if (selected(); as item) {
         <article class="objection-detail"><div class="dialog-breadcrumb"><button class="secondary" [disabled]="history().length < 2" (click)="goBack()">← Voltar</button><span>{{ item.categoryName }}</span><button class="icon-button" [attr.aria-label]="item.favorite ? 'Remover favorito' : 'Favoritar'" (click)="toggleFavorite(item)">{{ item.favorite ? '★' : '☆' }}</button></div>
           @if (isAdmin() && item.status !== 'PUBLISHED') { <div class="review-banner"><strong>Conteúdo não publicado</strong><span>{{ statusLabel(item.status) }}. Confira a teologia e cada citação antes de aprovar.</span><button class="secondary" (click)="edit(item)">Editar</button></div> }
-          <section class="answer-lead detail-card"><span class="eyebrow">Objeção</span><h2>“{{ item.question }}”</h2><div class="quick-answer"><span>Resposta rápida</span><p>{{ item.quickAnswer }}</p></div><div class="answer-actions"><button (click)="copyAnswer(item)">⧉ Copiar</button><button class="secondary" (click)="share(item)">↗ Compartilhar</button></div></section>
+          <section class="answer-lead detail-card"><span class="eyebrow">Objeção</span><h2>“{{ item.question }}”</h2><div class="quick-answer"><span>Resposta rápida</span><p>{{ item.quickAnswer }}</p></div><div class="answer-actions"><button (click)="copyAnswer(item)">⧉ Copiar</button><button class="secondary" (click)="share(item)">↗ Criar card</button></div></section>
           <section class="detail-card prose-card"><span class="eyebrow">Preparo para a conversa</span><h3>Argumentos que o projetista pode usar</h3><p>{{ item.fullAnswer }}</p></section>
-          <section class="detail-card scripture-section"><span class="eyebrow">Fundamentação bíblica</span><h3>A Palavra no contexto</h3>@for (passage of item.scriptures; track passage.id || $index) { <article class="scripture-card"><header><strong>{{ passage.book }} {{ passage.chapter }}:{{ passage.verses }}</strong><span>{{ passage.translation }}</span></header><blockquote>{{ passage.text }}</blockquote><details [open]="mode() === 'study'"><summary>Entendendo o versículo</summary><p>{{ passage.explanation }}</p><small>Licença: {{ passage.translationLicense }}</small></details></article> } @empty { <div class="content-missing"><strong>Passagens ainda não conferidas.</strong><span>O conteúdo não pode ser aprovado ou publicado até conter textos integrais licenciados.</span></div> }</section>
+          <section class="detail-card scripture-section"><span class="eyebrow">Fundamentação bíblica</span><h3>A Palavra no contexto</h3>@for (passage of item.scriptures; track passage.id || $index) { <article class="scripture-card"><header><strong>{{ passage.book }} {{ passage.chapter }}:{{ passage.verses }}</strong><span>{{ passage.translation }}</span></header><blockquote>{{ passage.text }}</blockquote><div class="content-share-row"><span>Compartilhe a Palavra</span><button type="button" class="secondary" (click)="openScriptureShare(passage)">↗ Criar card</button></div><details [open]="mode() === 'study'"><summary>Entendendo o versículo</summary><p>{{ passage.explanation }}</p><small>Licença: {{ passage.translationLicense }}</small></details></article> } @empty { <div class="content-missing"><strong>Passagens ainda não conferidas.</strong><span>O conteúdo não pode ser aprovado ou publicado até conter textos integrais licenciados.</span></div> }</section>
           <div class="answer-grid">@if (item.practicalExample) { <section class="detail-card"><h3>◈ Exemplo prático</h3><p>{{ item.practicalExample }}</p><small>Ilustração auxiliar; a autoridade final está nas Escrituras.</small></section> } @if (item.suggestedDialogue) { <section class="detail-card"><h3>◌ Como responder</h3><blockquote>{{ item.suggestedDialogue }}</blockquote></section> }</div>
-          <section class="detail-card study-notes"><span class="eyebrow">Teologia reformada</span><h3>Autores e documentos para aprofundar</h3><div class="doctrine-chips">@for (reference of item.doctrinalReferences; track reference) { <span>{{ reference }}</span> }</div>@if (mode() === 'study') { <details><summary>Glossário essencial</summary><dl><dt>Justificação</dt><dd>Deus declara justo quem confia em Cristo, com base na justiça de Cristo.</dd><dt>Regeneração</dt><dd>O Espírito Santo concede nova vida espiritual.</dd><dt>Santificação</dt><dd>Deus transforma progressivamente o cristão à semelhança de Cristo.</dd></dl></details> }</section>
+          <section class="detail-card study-notes"><span class="eyebrow">Teologia reformada</span><h3>Autores e documentos para aprofundar</h3><div class="doctrine-chips">@for (reference of item.doctrinalReferences; track reference) { <span>{{ reference }}<button type="button" title="Compartilhar esta referência" [attr.aria-label]="'Compartilhar ' + reference" (click)="openCitationShare(reference, item)">↗</button></span> }</div>@if (mode() === 'study') { <details><summary>Glossário essencial</summary><dl><dt>Justificação</dt><dd>Deus declara justo quem confia em Cristo, com base na justiça de Cristo.</dd><dt>Regeneração</dt><dd>O Espírito Santo concede nova vida espiritual.</dd><dt>Santificação</dt><dd>Deus transforma progressivamente o cristão à semelhança de Cristo.</dd></dl></details> }</section>
           @if (item.continuationQuestion) { <section class="reflection-callout"><span>Como continuar a conversa</span><strong>“{{ item.continuationQuestion }}”</strong></section> }
           <section class="detail-card related-section"><span class="eyebrow">Possíveis novas objeções</span><h3>Para onde a conversa pode seguir?</h3><div class="related-list">@for (related of item.relatedObjections; track related.id) { <button (click)="open(related.slug)"><span>{{ related.categoryName }}</span><strong>{{ related.question }}</strong><b>→</b></button> } @empty { <p class="muted">Nenhuma continuação publicada.</p> }</div></section>
           @if (item.pastoralGuidance) { <aside class="pastoral-care"><strong>♡ Cuidados na abordagem</strong><p>{{ item.pastoralGuidance }}</p></aside> }
@@ -108,10 +109,29 @@ const TRAINING: TrainingScenario[] = [
           <fieldset><legend>Textos bíblicos integrais</legend>@for (passage of form.scriptures; track $index; let index = $index) { <div class="scripture-editor"><div class="form-grid"><input [name]="'book'+index" [(ngModel)]="passage.book" placeholder="Livro" required><input [name]="'chapter'+index" [(ngModel)]="passage.chapter" placeholder="Capítulo" required><input [name]="'verses'+index" [(ngModel)]="passage.verses" placeholder="Versículos" required><input [name]="'translation'+index" [(ngModel)]="passage.translation" placeholder="Tradução" required></div><input [name]="'license'+index" [(ngModel)]="passage.translationLicense" placeholder="Licença/autorização" required><textarea [name]="'text'+index" [(ngModel)]="passage.text" placeholder="Texto literal completo" required></textarea><textarea [name]="'explanation'+index" [(ngModel)]="passage.explanation" placeholder="Explicação contextual" required></textarea><button type="button" class="danger secondary" (click)="removeScripture(index)">Remover passagem</button></div> }<button type="button" class="secondary" (click)="addScripture()">+ Adicionar passagem</button></fieldset>
           <label>Objeções relacionadas <small>IDs separados por vírgula</small><input name="related" [(ngModel)]="editorRelated"></label><footer><button type="button" class="secondary" (click)="closeEditor()">Cancelar</button><button type="submit" [disabled]="saving()">{{ saving() ? 'Salvando…' : 'Salvar conteúdo' }}</button></footer>
         </form></section></div> }
+      @if (shareCard(); as card) {
+        <div class="share-card-backdrop" (click)="closeShareCard()">
+          <section class="share-card-sheet" role="dialog" aria-modal="true" aria-labelledby="share-card-title" (click)="$event.stopPropagation()">
+            <header><div><span class="eyebrow">Pronto para compartilhar</span><h2 id="share-card-title">Card do Vinde Sertão</h2></div><button type="button" class="share-close" aria-label="Fechar" (click)="closeShareCard()">×</button></header>
+            <div class="social-card-preview" [attr.data-kind]="card.kind">
+              <img src="assets/logo-vinde-oficial-ajustada.png" alt="Vinde Sertão">
+              <div><small>{{ card.label }}</small><h3>{{ card.title }}</h3><blockquote>{{ card.text }}</blockquote>@if (card.context) { <p>{{ card.context }}</p> }</div>
+              <footer><span>Evangelismo com verdade e mansidão</span><b>vinde sertão</b></footer>
+            </div>
+            <p class="share-card-help">Formato vertical 1080 × 1920, otimizado para WhatsApp e Stories.</p>
+            <div class="share-destinations">
+              <button type="button" class="share-whatsapp" [disabled]="shareBusy()" (click)="shareToWhatsApp()"><span>◉</span><div><strong>WhatsApp</strong><small>Enviar o card como imagem</small></div></button>
+              <button type="button" class="share-stories" [disabled]="shareBusy()" (click)="shareToStories()"><span>◎</span><div><strong>Stories</strong><small>Abrir no Instagram ou salvar</small></div></button>
+              <button type="button" class="secondary share-download" [disabled]="shareBusy()" (click)="downloadShareCard()">↓ Baixar imagem</button>
+            </div>
+            @if (shareBusy()) { <div class="share-generating" role="status"><span></span>Gerando card com a logomarca…</div> }
+          </section>
+        </div>
+      }
     </section>`
 })
 export class EvangelisticSupportComponent implements OnInit {
-  mode = signal<ModuleMode>('evangelism'); categories = signal<ApologeticsCategory[]>([]); items = signal<ApologeticsObjectionSummary[]>([]); allAdminItems = signal<ApologeticsObjectionSummary[]>([]); selected = signal<ApologeticsObjection | null>(null); history = signal<string[]>([]); categoryId = signal<number | undefined>(undefined); favoritesOnly = signal(false); statusFilter = signal<ApologeticsContentStatus | undefined>(undefined); loading = signal(false); editorOpen = signal(false); saving = signal(false); trainingIndex = signal(0); trainingChoice = signal<number | null>(null);
+  mode = signal<ModuleMode>('evangelism'); categories = signal<ApologeticsCategory[]>([]); items = signal<ApologeticsObjectionSummary[]>([]); allAdminItems = signal<ApologeticsObjectionSummary[]>([]); selected = signal<ApologeticsObjection | null>(null); history = signal<string[]>([]); categoryId = signal<number | undefined>(undefined); favoritesOnly = signal(false); statusFilter = signal<ApologeticsContentStatus | undefined>(undefined); loading = signal(false); editorOpen = signal(false); saving = signal(false); trainingIndex = signal(0); trainingChoice = signal<number | null>(null); shareCard = signal<SocialShareCard | null>(null); shareBusy = signal(false);
   trainingLevel = 'Iniciante'; query = ''; editingId?: number; editorVariations = ''; editorKeywords = ''; editorDoctrine = ''; editorRelated = ''; private searchTimer?: ReturnType<typeof setTimeout>;
   readonly statuses: Array<{ value?: ApologeticsContentStatus; label: string }> = [{ label: 'Todos' }, { value: 'DRAFT', label: 'Rascunhos' }, { value: 'THEOLOGICAL_REVIEW', label: 'Em revisão' }, { value: 'APPROVED', label: 'Aprovados' }, { value: 'PUBLISHED', label: 'Publicados' }];
   form = this.emptyForm(); isAdmin = computed(() => this.auth.user()?.roles.includes('admin') || false); trainingScenario = computed(() => TRAINING[this.trainingIndex() % TRAINING.length]); chosenTrainingOption = computed(() => this.trainingChoice() === null ? null : this.trainingScenario().options[this.trainingChoice()!]);
@@ -126,7 +146,36 @@ export class EvangelisticSupportComponent implements OnInit {
   restart(): void { this.selected.set(null); this.history.set([]); this.categoryId.set(undefined); this.query = ''; this.loadList(); }
   toggleFavorite(item: ApologeticsObjection): void { this.api.toggleApologeticsFavorite(item.id).subscribe({ next: r => this.selected.update(v => v ? { ...v, favorite: r.favorite } : v) }); }
   async copyAnswer(item: ApologeticsObjection): Promise<void> { const texts = item.scriptures.map(p => `${p.book} ${p.chapter}:${p.verses} — ${p.translation}\n“${p.text}”`).join('\n\n'); await navigator.clipboard.writeText(`${item.question}\n\n${item.quickAnswer}\n\n${texts}`); this.notifications.success('Resposta copiada.'); }
-  async share(item: ApologeticsObjection): Promise<void> { if (navigator.share) await navigator.share({ title: item.question, text: item.quickAnswer }); else await this.copyAnswer(item); }
+  share(item: ApologeticsObjection): void {
+    this.shareCard.set({ kind: 'answer', label: 'Resposta para uma conversa real', title: item.question, text: item.quickAnswer, context: item.categoryName });
+  }
+  openScriptureShare(passage: ScripturePassage): void {
+    this.shareCard.set({ kind: 'scripture', label: `A Palavra · ${passage.translation}`, title: `${passage.book} ${passage.chapter}:${passage.verses}`, text: passage.text });
+  }
+  openCitationShare(reference: string, item: ApologeticsObjection): void {
+    this.shareCard.set({ kind: 'citation', label: 'Teologia reformada', title: 'Para aprofundar', text: reference, context: `Tema: ${item.question}` });
+  }
+  closeShareCard(): void { if (!this.shareBusy()) this.shareCard.set(null); }
+  async shareToWhatsApp(): Promise<void> {
+    await this.performCardShare('whatsapp');
+  }
+  async shareToStories(): Promise<void> {
+    await this.performCardShare('stories');
+  }
+  async downloadShareCard(): Promise<void> {
+    const card = this.shareCard();
+    if (!card || this.shareBusy()) return;
+    this.shareBusy.set(true);
+    try {
+      const file = await this.createShareFile(card);
+      this.downloadFile(file);
+      this.notifications.success('Card salvo em formato de Story.');
+    } catch {
+      this.notifications.error('Não foi possível gerar o card. Tente novamente.');
+    } finally {
+      this.shareBusy.set(false);
+    }
+  }
   showHistory(): void { this.loading.set(true); this.api.apologeticsHistory().subscribe({ next: v => { this.items.set(v); this.loading.set(false); }, error: () => this.loading.set(false) }); }
   toggleFavoritesFilter(): void { this.favoritesOnly.update(value => !value); this.loadList(); }
   nextTraining(): void { this.trainingIndex.update(v => (v + 1) % TRAINING.length); this.trainingChoice.set(null); }
@@ -143,5 +192,123 @@ export class EvangelisticSupportComponent implements OnInit {
   importJson(event: Event): void { const file = (event.target as HTMLInputElement).files?.[0]; if (!file) return; file.text().then(text => { const parsed = JSON.parse(text); this.api.importApologeticsContent(Array.isArray(parsed) ? parsed : parsed.objections).subscribe({ next: r => { this.notifications.success(`${r.created} criado(s), ${r.updated} atualizado(s).`); this.loadCategories(); this.loadList(); }, error: () => this.notifications.error('JSON inválido ou incompatível.') }); }).catch(() => this.notifications.error('Não foi possível ler o arquivo.')); }
   private syncStrings(): void { this.editorVariations = this.form.questionVariations.join('\n'); this.editorKeywords = this.form.keywords.join(', '); this.editorDoctrine = this.form.doctrinalReferences.join('\n'); this.editorRelated = this.form.relatedObjectionIds.join(', '); }
   private lines(v: string): string[] { return v.split(/\r?\n/).map(x => x.trim()).filter(Boolean); }
+  private async performCardShare(destination: 'whatsapp' | 'stories'): Promise<void> {
+    const card = this.shareCard();
+    if (!card || this.shareBusy()) return;
+    this.shareBusy.set(true);
+    try {
+      const file = await this.createShareFile(card);
+      const shareData: ShareData = { title: card.title, text: this.cardShareText(card), files: [file] };
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        await navigator.share(shareData);
+        this.notifications.success(destination === 'stories' ? 'Card enviado ao compartilhamento. Selecione o Instagram Stories.' : 'Card enviado ao compartilhamento. Selecione o WhatsApp.');
+        return;
+      }
+      this.downloadFile(file);
+      if (destination === 'whatsapp') {
+        window.open(`https://wa.me/?text=${encodeURIComponent(this.cardShareText(card))}`, '_blank', 'noopener,noreferrer');
+        this.notifications.info('A imagem foi baixada. Anexe o card na conversa do WhatsApp aberta.');
+      } else {
+        this.notifications.info('A imagem foi baixada. Abra o Instagram e selecione o card no seu Story.');
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) this.notifications.error('Não foi possível compartilhar o card. Tente novamente.');
+    } finally {
+      this.shareBusy.set(false);
+    }
+  }
+  private cardShareText(card: SocialShareCard): string {
+    return `${card.title}\n\n${card.text}\n\n${card.context ? `${card.context}\n\n` : ''}Vinde Sertão`;
+  }
+  private async createShareFile(card: SocialShareCard): Promise<File> {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas indisponível');
+
+    const gradient = context.createLinearGradient(0, 0, 1080, 1920);
+    gradient.addColorStop(0, '#0b4930');
+    gradient.addColorStop(.62, '#123c2d');
+    gradient.addColorStop(1, '#6f3b22');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 1080, 1920);
+    context.fillStyle = 'rgba(255,255,255,.045)';
+    context.beginPath(); context.arc(930, 190, 330, 0, Math.PI * 2); context.fill();
+    context.beginPath(); context.arc(110, 1740, 260, 0, Math.PI * 2); context.fill();
+
+    const logo = await this.loadShareLogo();
+    const logoWidth = 330;
+    const logoHeight = logo.height * (logoWidth / logo.width);
+    context.drawImage(logo, 375, 105, logoWidth, logoHeight);
+
+    context.textAlign = 'center';
+    context.fillStyle = '#f4c56c';
+    context.font = '700 30px Arial, sans-serif';
+    context.fillText(card.label.toUpperCase(), 540, 480);
+    context.fillStyle = '#ffffff';
+    context.font = '700 62px Georgia, serif';
+    let y = this.drawWrappedText(context, card.title, 540, 575, 830, 76, 4);
+    y += 50;
+    context.strokeStyle = '#d98729'; context.lineWidth = 5;
+    context.beginPath(); context.moveTo(430, y); context.lineTo(650, y); context.stroke();
+    y += 95;
+
+    const textLength = card.text.length;
+    const bodySize = textLength > 520 ? 37 : textLength > 300 ? 43 : textLength > 160 ? 49 : 58;
+    context.fillStyle = '#fffdf7';
+    context.font = `${card.kind === 'scripture' ? 'italic ' : ''}500 ${bodySize}px Georgia, serif`;
+    y = this.drawWrappedText(context, `“${card.text}”`, 540, y, 840, Math.round(bodySize * 1.45), textLength > 500 ? 14 : 12);
+    if (card.context) {
+      context.fillStyle = 'rgba(255,255,255,.72)';
+      context.font = '500 28px Arial, sans-serif';
+      this.drawWrappedText(context, card.context, 540, Math.min(y + 80, 1570), 760, 40, 3);
+    }
+
+    context.strokeStyle = 'rgba(255,255,255,.2)'; context.lineWidth = 2;
+    context.beginPath(); context.moveTo(120, 1700); context.lineTo(960, 1700); context.stroke();
+    context.fillStyle = '#ffffff'; context.font = '700 30px Arial, sans-serif';
+    context.fillText('EVANGELISMO COM VERDADE E MANSIDÃO', 540, 1780);
+    context.fillStyle = '#f4c56c'; context.font = '500 24px Arial, sans-serif';
+    context.fillText('VINDE SERTÃO', 540, 1835);
+
+    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('Falha ao gerar imagem')), 'image/png'));
+    return new File([blob], `vinde-sertao-${card.kind}.png`, { type: 'image/png' });
+  }
+  private loadShareLogo(): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('Logo indisponível'));
+      image.src = 'assets/logo-vinde-oficial-ajustada.png';
+    });
+  }
+  private drawWrappedText(context: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number, maxLines: number): number {
+    const words = text.replace(/\s+/g, ' ').trim().split(' ');
+    const lines: string[] = [];
+    let line = '';
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (context.measureText(candidate).width <= maxWidth || !line) line = candidate;
+      else { lines.push(line); line = word; }
+    }
+    if (line) lines.push(line);
+    const visible = lines.slice(0, maxLines);
+    if (lines.length > maxLines) {
+      let last = visible[maxLines - 1];
+      while (last.length && context.measureText(`${last}…`).width > maxWidth) last = last.slice(0, -1);
+      visible[maxLines - 1] = `${last.trim()}…`;
+    }
+    visible.forEach((value, index) => context.fillText(value, x, y + index * lineHeight));
+    return y + visible.length * lineHeight;
+  }
+  private downloadFile(file: File): void {
+    const url = URL.createObjectURL(file);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = file.name;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   private emptyForm(): ApologeticsObjectionRequest { return { categoryId: this.categories()[0]?.id || 1, question: '', questionVariations: [], keywords: [], quickAnswer: '', fullAnswer: '', scriptures: [], practicalExample: '', suggestedDialogue: '', continuationQuestion: '', relatedObjectionIds: [], pastoralGuidance: '', doctrinalReferences: [], status: 'DRAFT' }; }
 }
