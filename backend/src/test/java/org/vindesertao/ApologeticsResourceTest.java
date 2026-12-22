@@ -5,9 +5,15 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
 class ApologeticsResourceTest {
@@ -59,6 +65,24 @@ class ApologeticsResourceTest {
                 .body("scriptures.size()", equalTo(2))
                 .body("scriptures[1].book", equalTo("2 Pedro"))
                 .body("doctrinalReferences.size()", equalTo(6));
+    }
+
+    @Test
+    @TestSecurity(user = "lider@vindesertao.local", roles = "projetista")
+    void givesEveryBibleAuthorityObjectionDistinctFieldReadyContent() {
+        Set<String> quickAnswers = new HashSet<>();
+        for (int number = 1; number <= 9; number++) {
+            String slug = "autoridade-confiabilidade-biblia-%02d".formatted(number);
+            var response = given().when().get("/apologetics/objections/" + slug)
+                    .then().statusCode(200).extract().response();
+
+            quickAnswers.add(response.jsonPath().getString("quickAnswer"));
+            assertFalse(response.jsonPath().getString("practicalExample").isBlank(), slug);
+            assertFalse(response.jsonPath().getString("suggestedDialogue").isBlank(), slug);
+            assertTrue(response.jsonPath().getList("scriptures").size() >= 1, slug);
+            assertTrue(response.jsonPath().getList("doctrinalReferences").size() >= 4, slug);
+        }
+        assertEquals(9, quickAnswers.size(), "As respostas rápidas não podem repetir o modelo genérico");
     }
 
     @Test
