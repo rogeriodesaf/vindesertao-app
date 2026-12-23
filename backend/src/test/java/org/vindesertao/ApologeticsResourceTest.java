@@ -62,6 +62,16 @@ class ApologeticsResourceTest {
 
     @Test
     @TestSecurity(user = "lider@vindesertao.local", roles = "projetista")
+    void completesTheFieldDialogueAboutForgivenessAndGodsJustice() {
+        given().when().get("/apologetics/objections/perdao-culpa-01")
+                .then().statusCode(200)
+                .body("suggestedDialogue", containsString("Se a pessoa responder “sim”"))
+                .body("suggestedDialogue", containsString("Romanos 3:25–26"))
+                .body("suggestedDialogue", containsString("Deus permanece justo e declara justo quem confia em Cristo"));
+    }
+
+    @Test
+    @TestSecurity(user = "lider@vindesertao.local", roles = "projetista")
     void explainsAllegedBibleContradictionsClearlyAndFromAReformedPosition() {
         given().when().get("/apologetics/objections/autoridade-confiabilidade-biblia-04")
                 .then().statusCode(200)
