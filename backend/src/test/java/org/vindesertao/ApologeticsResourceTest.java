@@ -4,6 +4,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
+import org.vindesertao.apologetics.ScripturePassage;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -46,11 +47,17 @@ class ApologeticsResourceTest {
                 .then().statusCode(200)
                 .body("status", equalTo("PUBLISHED"))
                 .body("scriptures.size()", equalTo(1))
-                .body("scriptures[0].translation", equalTo("Bíblia Livre (BLIVRE)"));
+                .body("scriptures[0].translation", equalTo("Nova Almeida Atualizada (NAA)"));
 
         given().when().get("/apologetics/objections/existencia-de-deus-01")
                 .then().statusCode(200)
                 .body("slug", equalTo("existencia-de-deus-01"));
+    }
+
+    @Test
+    void usesNaaAndTheSbbAttributionInEveryApologeticsPassage() {
+        assertEquals(0L, ScripturePassage.count("translation <> ?1", "Nova Almeida Atualizada (NAA)"));
+        assertEquals(0L, ScripturePassage.count("translationLicense not like ?1", "%© 2017 Sociedade Bíblica do Brasil%"));
     }
 
     @Test

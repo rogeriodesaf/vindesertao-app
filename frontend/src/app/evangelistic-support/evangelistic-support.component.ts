@@ -180,9 +180,21 @@ const TRAINING: TrainingScenario[] = [
       } @else { <ng-container *ngTemplateOutlet="library" /> }
 
       <ng-template #library><section class="apologetics-library"><div class="search-box"><span>⌕</span><input [(ngModel)]="query" (ngModelChange)="scheduleSearch()" placeholder="Digite uma dúvida, frase ou palavra-chave…" aria-label="Pesquisar objeções"><button class="secondary" (click)="query=''; loadList()">Limpar</button></div>
-        <div class="category-scroller"><button [class.active]="!categoryId()" (click)="categoryId.set(undefined); loadList()">Todas</button>@for (category of categories(); track category.id) { <button [class.active]="categoryId() === category.id" (click)="categoryId.set(category.id); loadList()">{{ category.name }} <small>{{ category.objectionCount }}</small></button> }</div>
         @if (mode() === 'study') { <div class="study-filters"><button class="secondary" [class.active]="favoritesOnly()" (click)="toggleFavoritesFilter()">★ Favoritos</button><button class="secondary" (click)="showHistory()">◷ Histórico</button></div> }
-        @if (loading()) { <div class="loading-state">Carregando conteúdo…</div> } @else if (items().length) { <div class="objection-list">@for (item of items(); track item.id) { <button (click)="open(item.slug)"><div><span>{{ item.categoryName }} @if (isAdmin()) { · {{ statusLabel(item.status) }} }</span><strong>{{ item.question }}</strong><p>{{ item.quickAnswer }}</p></div><b>→</b></button> }</div> } @else { <div class="empty-library"><span>⌕</span><h2>{{ isAdmin() ? 'Nenhum conteúdo neste filtro' : 'Conteúdo em revisão teológica' }}</h2><p>{{ isAdmin() ? 'Ajuste a busca ou cadastre uma objeção.' : 'As respostas aparecerão aqui somente após aprovação e publicação.' }}</p></div> }
+        @if (loading()) { <div class="loading-state">Carregando conteúdo…</div> } @else if (items().length) {
+          <div class="topic-accordion">
+            @for (group of groupedTopics(); track group.category.id) {
+              <section class="topic-group" [class.expanded]="isTopicExpanded(group.category.id)">
+                <button type="button" class="topic-header" [attr.aria-expanded]="isTopicExpanded(group.category.id)" [attr.aria-controls]="'topic-questions-' + group.category.id" (click)="toggleTopic(group.category.id)">
+                  <span class="topic-icon">{{ group.category.displayOrder + 1 }}</span><div><small>Tópico</small><strong>{{ group.category.name }}</strong>@if (group.category.description) { <p>{{ group.category.description }}</p> }</div><span class="topic-count">{{ group.items.length }} {{ group.items.length === 1 ? 'pergunta' : 'perguntas' }}</span><b aria-hidden="true">⌄</b>
+                </button>
+                @if (isTopicExpanded(group.category.id)) {
+                  <div class="objection-list" [id]="'topic-questions-' + group.category.id">@for (item of group.items; track item.id) { <button (click)="open(item.slug)"><div>@if (isAdmin()) { <span>{{ statusLabel(item.status) }}</span> }<strong>{{ item.question }}</strong><p>{{ item.quickAnswer }}</p></div><b>→</b></button> }</div>
+                }
+              </section>
+            }
+          </div>
+        } @else { <div class="empty-library"><span>⌕</span><h2>{{ isAdmin() ? 'Nenhum conteúdo neste filtro' : 'Conteúdo em revisão teológica' }}</h2><p>{{ isAdmin() ? 'Ajuste a busca ou cadastre uma objeção.' : 'As respostas aparecerão aqui somente após aprovação e publicação.' }}</p></div> }
       </section></ng-template>
 
       @if (editorOpen()) { <div class="editor-backdrop" (click)="closeEditor()"><section class="apologetics-editor" (click)="$event.stopPropagation()"><header><div><span class="eyebrow">Administração</span><h2>{{ editingId ? 'Editar objeção' : 'Nova objeção' }}</h2></div><button class="secondary" (click)="closeEditor()">×</button></header>
@@ -213,7 +225,7 @@ const TRAINING: TrainingScenario[] = [
     </section>`
 })
 export class EvangelisticSupportComponent implements OnInit {
-  mode = signal<ModuleMode>('evangelism'); categories = signal<ApologeticsCategory[]>([]); items = signal<ApologeticsObjectionSummary[]>([]); allAdminItems = signal<ApologeticsObjectionSummary[]>([]); selected = signal<ApologeticsObjection | null>(null); history = signal<string[]>([]); categoryId = signal<number | undefined>(undefined); favoritesOnly = signal(false); statusFilter = signal<ApologeticsContentStatus | undefined>(undefined); loading = signal(false); editorOpen = signal(false); saving = signal(false); trainingIndex = signal(0); trainingChoice = signal<number | null>(null); shareCard = signal<SocialShareCard | null>(null); shareBusy = signal(false);
+  mode = signal<ModuleMode>('evangelism'); categories = signal<ApologeticsCategory[]>([]); items = signal<ApologeticsObjectionSummary[]>([]); allAdminItems = signal<ApologeticsObjectionSummary[]>([]); selected = signal<ApologeticsObjection | null>(null); history = signal<string[]>([]); categoryId = signal<number | undefined>(undefined); expandedTopicIds = signal<ReadonlySet<number>>(new Set()); favoritesOnly = signal(false); statusFilter = signal<ApologeticsContentStatus | undefined>(undefined); loading = signal(false); editorOpen = signal(false); saving = signal(false); trainingIndex = signal(0); trainingChoice = signal<number | null>(null); shareCard = signal<SocialShareCard | null>(null); shareBusy = signal(false);
   trainingLevel = signal<TrainingLevel>('Iniciante'); query = ''; editingId?: number; editorVariations = ''; editorKeywords = ''; editorDoctrine = ''; editorRelated = ''; private searchTimer?: ReturnType<typeof setTimeout>;
   readonly statuses: Array<{ value?: ApologeticsContentStatus; label: string }> = [{ label: 'Todos' }, { value: 'DRAFT', label: 'Rascunhos' }, { value: 'THEOLOGICAL_REVIEW', label: 'Em revisão' }, { value: 'APPROVED', label: 'Aprovados' }, { value: 'PUBLISHED', label: 'Publicados' }];
   form = this.emptyForm(); isAdmin = computed(() => this.auth.user()?.roles.includes('admin') || false); trainingScenario = computed(() => TRAINING[this.trainingIndex() % TRAINING.length]); chosenTrainingOption = computed(() => this.trainingChoice() === null ? null : this.trainingScenario().options[this.trainingChoice()!]);
@@ -223,6 +235,9 @@ export class EvangelisticSupportComponent implements OnInit {
     if (this.trainingLevel() === 'Intermediário') return `${conversation.listen} ${conversation.gospel}`;
     return `${conversation.listen} ${conversation.gospel} ${conversation.deepen}`;
   });
+  groupedTopics = computed(() => this.categories()
+    .map(category => ({ category, items: this.items().filter(item => item.categoryId === category.id) }))
+    .filter(group => group.items.length > 0));
   constructor(private api: ApiService, private auth: AuthService, private notifications: NotificationService) {}
   ngOnInit(): void { this.loadCategories(); this.loadList(); }
   setMode(mode: ModuleMode): void { this.mode.set(mode); this.selected.set(null); this.history.set([]); this.favoritesOnly.set(false); this.statusFilter.set(undefined); this.loadList(); }
@@ -266,6 +281,13 @@ export class EvangelisticSupportComponent implements OnInit {
   }
   showHistory(): void { this.loading.set(true); this.api.apologeticsHistory().subscribe({ next: v => { this.items.set(v); this.loading.set(false); }, error: () => this.loading.set(false) }); }
   toggleFavoritesFilter(): void { this.favoritesOnly.update(value => !value); this.loadList(); }
+  isTopicExpanded(categoryId: number): boolean { return !!this.query.trim() || this.expandedTopicIds().has(categoryId); }
+  toggleTopic(categoryId: number): void {
+    if (this.query.trim()) return;
+    const next = new Set(this.expandedTopicIds());
+    if (next.has(categoryId)) next.delete(categoryId); else next.add(categoryId);
+    this.expandedTopicIds.set(next);
+  }
   setTrainingLevel(level: TrainingLevel): void { this.trainingLevel.set(level); }
   nextTraining(): void { this.trainingIndex.update(v => (v + 1) % TRAINING.length); this.trainingChoice.set(null); }
   statusLabel(s: ApologeticsContentStatus): string { return ({ DRAFT: 'Rascunho', THEOLOGICAL_REVIEW: 'Em revisão teológica', APPROVED: 'Aprovado', PUBLISHED: 'Publicado' })[s]; }
