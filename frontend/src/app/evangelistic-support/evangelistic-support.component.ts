@@ -8,7 +8,17 @@ import { NotificationService } from '../core/notification.service';
 import { ApologeticsCategory, ApologeticsContentStatus, ApologeticsObjection, ApologeticsObjectionRequest, ApologeticsObjectionSummary, ScripturePassage } from '../core/models';
 
 type ModuleMode = 'evangelism' | 'study' | 'training' | 'admin';
-interface TrainingScenario { profile: string; opening: string; options: Array<{ text: string; feedback: string; good: boolean }>; }
+type TrainingLevel = 'Iniciante' | 'Intermediário' | 'Avançado';
+interface TrainingScenario {
+  profile: string;
+  opening: string;
+  options: Array<{ text: string; feedback: string; good: boolean }>;
+  scripture: { reference: string; text: string };
+  conversation: { listen: string; gospel: string; deepen: string };
+  practicalSteps: string[];
+  reformedBasis: string;
+  reformedReference: string;
+}
 interface SocialShareCard { kind: 'answer' | 'scripture' | 'citation'; label: string; title: string; text: string; context?: string; }
 
 const TRAINING: TrainingScenario[] = [
@@ -16,52 +26,112 @@ const TRAINING: TrainingScenario[] = [
     { text: 'Perguntar quais razões ela já considerou e escutar sua história.', feedback: 'Boa abertura: esclarece a objeção e demonstra respeito antes de apresentar evidências.', good: true },
     { text: 'Dizer que ela sabe que Deus existe e está mentindo.', feedback: 'Acusar a pessoa fecha o diálogo e não demonstra mansidão.', good: false },
     { text: 'Mudar de assunto para evitar uma pergunta difícil.', feedback: 'Reconhecer limites é legítimo; ignorar a pergunta enfraquece a conversa.', good: false }
-  ]},
+  ], scripture: { reference: 'Romanos 1:19-20', text: 'Pois o que se pode conhecer a respeito de Deus é manifesto entre eles, porque Deus lhes manifestou. Porque os atributos invisíveis de Deus, isto é, o seu eterno poder e a sua divindade, claramente se reconhecem, desde a criação do mundo, sendo percebidos por meio das coisas que Deus fez. Por isso, os seres humanos são indesculpáveis.' },
+    conversation: {
+      listen: '“Entendo. Quando você diz que não vê razão, você está pensando na falta de evidências, no sofrimento do mundo ou em alguma experiência ruim com a religião?”',
+      gospel: '“A fé cristã não começa pedindo um salto no escuro. A ordem da criação aponta para o Criador, e Deus se revelou de modo decisivo em Jesus, em sua vida, morte e ressurreição. Posso ouvir o que você já examinou e depois explicar por que Cristo é central?”',
+      deepen: '“Romanos ensina que o ser humano não é um observador totalmente neutro: precisamos de evidências, mas também da graça de Deus para reconhecer e amar a verdade. Por isso não quero vencê-lo numa discussão; quero convidá-lo a examinar Cristo e pedir que Deus ilumine nós dois.”'
+    }, practicalSteps: ['Descubra primeiro o que “nenhuma razão” significa para aquela pessoa.', 'Apresente uma razão por vez, sem despejar uma lista de argumentos.', 'Conduza da revelação na criação para a revelação salvadora em Cristo.'],
+    reformedBasis: 'A teologia reformada distingue revelação geral e especial: a criação torna Deus conhecido, mas somente a Palavra aplicada pelo Espírito conduz ao conhecimento salvador de Cristo.', reformedReference: 'Confissão de Fé de Westminster 1.1 e João Calvino, Institutas I.3–5.' },
   { profile: 'Pessoa religiosa', opening: '“Sempre fiz o bem. Acho que Deus vai considerar isso.”', options: [
     { text: 'Honrar sua preocupação com o bem e perguntar como boas obras removeriam a culpa.', feedback: 'A resposta acolhe e conduz à graça sem desprezar a pessoa.', good: true },
     { text: 'Listar rapidamente todos os pecados que ela pode ter cometido.', feedback: 'Uma abordagem acusatória tende a trocar convicção por confronto.', good: false },
     { text: 'Concordar que pessoas boas não precisam de Cristo.', feedback: 'Isso perde a universalidade do pecado e a centralidade de Cristo.', good: false }
-  ]},
+  ], scripture: { reference: 'Efésios 2:8-10', text: 'Porque pela graça vocês são salvos, mediante a fé; e isto não vem de vocês, é dom de Deus; não de obras, para que ninguém se glorie. Pois somos feitura dele, criados em Cristo Jesus para boas obras, as quais Deus de antemão preparou para que andássemos nelas.' },
+    conversation: {
+      listen: '“É bom que você se preocupe em fazer o bem. Posso perguntar: como nossas boas ações apagariam aquilo que já fizemos de errado diante de um Deus perfeitamente justo?”',
+      gospel: '“A Bíblia não diz que somos aceitos porque acumulamos méritos. Deus salva pela graça, mediante a fé em Cristo. As boas obras são importantes, mas vêm como fruto da salvação, não como pagamento por ela.”',
+      deepen: '“Se pudéssemos nos justificar, a cruz seria desnecessária. O Evangelho é melhor: Cristo cumpriu a justiça que não cumprimos e levou a culpa de pecadores. Quem confia nele é justificado e então recebe nova vida para praticar o bem.”'
+    }, practicalSteps: ['Reconheça o valor social das boas ações sem chamá-las de mérito salvador.', 'Use a lei de Deus para revelar a necessidade de graça, incluindo a si mesmo.', 'Explique a ordem: graça, fé e salvação; depois, boas obras como fruto.'],
+    reformedBasis: 'A justificação é somente pela fé, com base na justiça de Cristo; as obras evidenciam uma fé viva, mas nunca compram aceitação diante de Deus.', reformedReference: 'Confissão de Fé de Westminster 11 e 16; João Calvino, Institutas III.11.' },
   { profile: 'Pessoa ferida pela igreja', opening: '“Fui muito machucado por líderes. Não quero saber de igreja.”', options: [
     { text: 'Reconhecer a gravidade da ferida, escutar e não defender quem causou o dano.', feedback: 'Acolhimento e verdade vêm antes de qualquer convite institucional.', good: true },
     { text: 'Dizer que ela deve esquecer e perdoar imediatamente.', feedback: 'Isso minimiza o dano e pode repetir uma dinâmica de abuso espiritual.', good: false },
     { text: 'Explicar que toda igreja erra e encerrar o assunto.', feedback: 'A frase é insuficiente e insensível diante de uma ferida real.', good: false }
-  ]},
+  ], scripture: { reference: 'Salmos 34:18', text: 'Perto está o SENHOR dos que têm o coração quebrantado; ele salva os de espírito oprimido.' },
+    conversation: {
+      listen: '“Sinto muito pelo que fizeram com você. Não quero defender o líder nem apressar sua dor. Se você se sentir seguro, quer me contar o que aconteceu e do que precisa agora?”',
+      gospel: '“O abuso cometido em nome de Deus não representa o caráter de Jesus. Cristo se aproxima dos feridos e também julga pastores que usam o rebanho para si. Posso mostrar como a própria Bíblia denuncia esse tipo de liderança?”',
+      deepen: '“Uma igreja fiel não exige silêncio para proteger sua reputação: líderes estão debaixo da Palavra e devem prestar contas. Perdão cristão não chama o mal de bem, não elimina justiça nem exige reconciliação sem verdade e segurança.”'
+    }, practicalSteps: ['Escute sem investigar como interrogador e sem prometer sigilo absoluto em caso de risco.', 'Não pressione a pessoa a voltar imediatamente ao ambiente que a feriu.', 'Se houver crime, perigo ou abuso atual, priorize proteção e ajuda responsável.'],
+    reformedBasis: 'Cristo é o único cabeça da Igreja; pastores exercem autoridade ministerial e limitada pela Palavra. Disciplina e prestação de contas protegem o rebanho, não a imagem do líder.', reformedReference: 'Confissão de Fé de Westminster 25.6 e 30; João Calvino, Institutas IV.8–12.' },
   { profile: 'Pessoa em sofrimento', opening: '“Se Deus me ama, por que deixou isso acontecer?”', options: [
     { text: 'Ouvir a dor, reconhecer que não há resposta simples e mostrar a compaixão de Cristo.', feedback: 'Boa condução pastoral: presença, honestidade e esperança em Cristo.', good: true },
     { text: 'Afirmar que todo sofrimento é consequência de um pecado específico.', feedback: 'Essa conclusão não é bíblica para cada caso e pode ferir profundamente.', good: false },
     { text: 'Dar uma explicação filosófica longa sem perguntar o que aconteceu.', feedback: 'Argumentos podem ajudar depois; primeiro é preciso compreender a pessoa.', good: false }
-  ]},
+  ], scripture: { reference: 'Hebreus 4:15-16', text: 'Porque não temos sumo sacerdote que não possa se compadecer das nossas fraquezas; pelo contrário, ele foi tentado em todas as coisas, à nossa semelhança, mas sem pecado. Portanto, aproximemo-nos do trono da graça com confiança, a fim de recebermos misericórdia e encontrarmos graça para ajuda em momento oportuno.' },
+    conversation: {
+      listen: '“Eu não quero reduzir sua dor a uma explicação rápida. O que aconteceu? Como isso tem afetado você?”',
+      gospel: '“Não sei por que Deus permitiu este sofrimento específico, mas sei que ele não permaneceu distante: Jesus entrou em nosso sofrimento, foi injustiçado e morreu. Ele compreende sua fraqueza e convida você a buscar misericórdia e ajuda.”',
+      deepen: '“A Bíblia afirma que Deus governa sem ser o autor moral do pecado e que até o mal não frustrará seu propósito. A cruz é a maior prova: homens fizeram o mal, Deus permaneceu santo e transformou aquele ato na salvação de seu povo.”'
+    }, practicalSteps: ['Pergunte e escute antes de formular uma defesa.', 'Não atribua um pecado específico como causa sem fundamento bíblico.', 'Ofereça presença, oração e ajuda concreta, não apenas conceitos.'],
+    reformedBasis: 'A providência de Deus alcança todas as coisas sem tornar Deus autor do pecado; na cruz, sua soberania, justiça e amor aparecem juntos.', reformedReference: 'Confissão de Fé de Westminster 3.1 e 5.4; João Calvino, Institutas I.16–18.' },
   { profile: 'Pessoa que teme não ser perdoada', opening: '“O que eu fiz é grave demais. Deus não vai me querer.”', options: [
     { text: 'Não minimizar o pecado e apresentar a suficiência da graça de Cristo.', feedback: 'Equilibra responsabilidade e esperança na obra suficiente de Jesus.', good: true },
     { text: 'Dizer que o pecado provavelmente não foi tão grave.', feedback: 'Minimizar impede confissão honesta e faz a esperança depender de opinião humana.', good: false },
     { text: 'Prometer que não haverá consequências se ela se converter.', feedback: 'Perdão não apaga necessariamente consequências temporais.', good: false }
-  ]},
+  ], scripture: { reference: '1 João 1:9', text: 'Se confessarmos os nossos pecados, ele é fiel e justo para nos perdoar os pecados e nos purificar de toda injustiça.' },
+    conversation: {
+      listen: '“Não vou dizer que seu pecado é pequeno. Mas também não vou dizer que ele é maior do que a obra de Cristo. Você quer contar o que está pesando em sua consciência?”',
+      gospel: '“O perdão não depende de você conseguir compensar o passado. Quem confessa o pecado e descansa em Cristo encontra um Salvador suficiente, que perdoa e purifica.”',
+      deepen: '“Deus não ignora a justiça para perdoar: Cristo satisfez a justiça em favor de seu povo. Arrependimento inclui abandonar o pecado, reparar o que for possível e aceitar consequências, mas a justificação repousa em Cristo, não nessa reparação.”'
+    }, practicalSteps: ['Não peça detalhes desnecessários nem transforme confissão em curiosidade.', 'Diferencie culpa diante de Deus, consequências e possível reparação à vítima.', 'Se houver vítima ou crime, não use o perdão para impedir proteção e justiça.'],
+    reformedBasis: 'Na justificação, Deus perdoa e recebe o pecador somente por causa da justiça de Cristo; arrependimento verdadeiro acompanha a fé e produz frutos.', reformedReference: 'Confissão de Fé de Westminster 11 e 15; Catecismo de Heidelberg, perguntas 60–61.' },
   { profile: 'Pessoa agnóstica', opening: '“Talvez Deus exista, mas acho que ninguém pode saber.”', options: [
     { text: 'Perguntar que tipo de evidência ela consideraria e apresentar como Deus se revela em Cristo.', feedback: 'A resposta respeita a cautela e convida a examinar uma afirmação concreta.', good: true },
     { text: 'Tratar toda dúvida como rebeldia consciente.', feedback: 'Isso ignora dúvidas sinceras e encerra uma conversa que poderia avançar.', good: false },
     { text: 'Concordar que nenhuma verdade religiosa pode ser conhecida.', feedback: 'Essa própria afirmação precisaria ser conhecida; examine-a com gentileza.', good: false }
-  ]},
+  ], scripture: { reference: 'João 1:18', text: 'Ninguém jamais viu Deus; o Deus unigênito, que está junto do Pai, é quem o revelou.' },
+    conversation: {
+      listen: '“O que faria você considerar que algum conhecimento sobre Deus é possível? Sua dúvida é sobre nossas limitações ou sobre Deus não ter se revelado?”',
+      gospel: '“Concordo que não poderíamos descobrir Deus por esforço próprio. A afirmação cristã é justamente que Deus tomou a iniciativa e se revelou na criação, na Escritura e plenamente em Jesus.”',
+      deepen: '“Não estou dizendo que compreendemos Deus por completo. Conhecer verdadeiramente não é conhecer exaustivamente. Se Jesus é quem afirmou ser e ressuscitou, então o agnosticismo precisa lidar com uma revelação pública, não apenas com sentimentos religiosos privados.”'
+    }, practicalSteps: ['Diferencie conhecer verdadeiramente de conhecer tudo.', 'Pergunte quais evidências a pessoa aceitaria antes de apresentá-las.', 'Conduza a conversa à identidade, às palavras e à ressurreição de Jesus.'],
+    reformedBasis: 'Deus é incompreensível em sua plenitude, mas pode ser conhecido verdadeiramente porque decidiu se revelar; o Espírito confirma essa Palavra no coração.', reformedReference: 'Confissão de Fé de Westminster 1.1 e 2.1; Herman Bavinck, Dogmática Reformada, vol. 2.' },
   { profile: 'Pessoa indiferente', opening: '“Religião não é uma questão importante para mim.”', options: [
     { text: 'Perguntar onde ela encontra sentido, esperança e resposta para a morte.', feedback: 'Perguntas pessoais e respeitosas ajudam a revelar por que o Evangelho importa.', good: true },
     { text: 'Tentar assustá-la imediatamente.', feedback: 'A urgência é real, mas manipulação pelo medo não é uma condução fiel.', good: false },
     { text: 'Encerrar dizendo que um dia ela mudará de ideia.', feedback: 'A resposta perde a oportunidade de escutar e apresentar Cristo.', good: false }
-  ]},
+  ], scripture: { reference: 'Hebreus 9:27-28', text: 'E, assim como aos homens está ordenado morrerem uma só vez, vindo, depois disso, o juízo, assim também Cristo, tendo-se oferecido uma vez por todas para tirar os pecados de muitos, aparecerá segunda vez, não para tirar pecados, mas para salvar aqueles que esperam por ele.' },
+    conversation: {
+      listen: '“Entendo. O que hoje dá sentido à sua vida e sustenta sua esperança quando você pensa em perda, culpa e morte?”',
+      gospel: '“Jesus não veio oferecer apenas uma atividade religiosa. Ele veio reconciliar pecadores com Deus e vencer a morte. Por isso a pergunta sobre quem ele é alcança toda a vida, mesmo quando religião não parece urgente.”',
+      deepen: '“Ignorar uma realidade não a torna menos verdadeira. A Bíblia fala honestamente de morte e juízo, mas no mesmo texto anuncia Cristo, que se ofereceu para tirar pecados. A urgência cristã nasce dessa esperança, não de manipulação.”'
+    }, practicalSteps: ['Conecte o Evangelho às perguntas reais da pessoa, sem criar medo artificial.', 'Fale de morte e juízo junto com a suficiência de Cristo.', 'Deixe uma pergunta para reflexão e respeite o tempo da conversa.'],
+    reformedBasis: 'A vida pertence ao Criador e caminha para o juízo; a única esperança não é uma prática religiosa, mas a mediação suficiente de Cristo.', reformedReference: 'Confissão de Fé de Westminster 8, 32 e 33; Catecismo de Heidelberg, pergunta 1.' },
   { profile: 'Pessoa que crê em todas as religiões', opening: '“No fundo, todas as religiões levam ao mesmo Deus.”', options: [
     { text: 'Perguntar como afirmações contraditórias podem ser igualmente verdadeiras e apresentar Jesus.', feedback: 'A resposta examina a ideia sem ridicularizar outras crenças.', good: true },
     { text: 'Falar de outras religiões de forma ofensiva.', feedback: 'Desrespeito contradiz a mansidão cristã e desloca a conversa de Cristo.', good: false },
     { text: 'Dizer apenas que a sua religião é melhor.', feedback: 'O Evangelho deve ser explicado, não tratado como preferência pessoal.', good: false }
-  ]},
+  ], scripture: { reference: 'João 14:6', text: 'Jesus respondeu: — Eu sou o caminho, a verdade e a vida; ninguém vem ao Pai senão por mim.' },
+    conversation: {
+      listen: '“Posso perguntar o que você quer dizer com ‘o mesmo Deus’? As religiões fazem afirmações diferentes sobre Deus, o problema humano e a salvação.”',
+      gospel: '“O cristianismo não diz apenas que um caminho é melhor. Jesus afirma ser o caminho porque somente ele reconcilia pecadores com o Pai por sua morte e ressurreição.”',
+      deepen: '“Dizer que todas são iguais pode parecer respeitoso, mas apaga as convicções reais de cada fé. Podemos respeitar pessoas sem declarar compatíveis afirmações contraditórias. A questão decisiva é se a afirmação de Jesus é verdadeira.”'
+    }, practicalSteps: ['Peça à pessoa que defina o que entende por Deus e salvação.', 'Compare afirmações centrais sem caricaturar outras religiões.', 'Mantenha o foco na pessoa e na obra de Cristo, não em superioridade cultural.'],
+    reformedBasis: 'Solus Christus: somente Cristo é o mediador entre Deus e os seres humanos, e a salvação está inteiramente em sua obra.', reformedReference: 'Confissão de Fé de Westminster 8.1 e 10.4; Catecismo Maior de Westminster, pergunta 60.' },
   { profile: 'Pessoa que deseja conhecer Jesus', opening: '“Quero seguir Jesus, mas não sei como começar.”', options: [
     { text: 'Explicar arrependimento e fé, ouvir sua compreensão e orar com ela se permitir.', feedback: 'A resposta apresenta o Evangelho com clareza e acompanha a pessoa.', good: true },
     { text: 'Entregar uma lista extensa de regras antes de falar da graça.', feedback: 'Obediência é fruto; primeiro apresente a pessoa e a obra de Cristo.', good: false },
     { text: 'Garantir salvação apenas porque ela demonstrou interesse.', feedback: 'Interesse é precioso, mas conduza-a à fé pessoal em Cristo.', good: false }
-  ]},
+  ], scripture: { reference: 'Marcos 1:15', text: 'Ele dizia: — O tempo está cumprido, e o Reino de Deus está próximo; arrependam-se e creiam no evangelho.' },
+    conversation: {
+      listen: '“Fico feliz com sua pergunta. Antes de tudo, quem você entende que Jesus é e o que acredita que ele veio fazer?”',
+      gospel: '“Começar a seguir Jesus é arrepender-se — abandonar o governo do pecado — e confiar nele e em sua obra, não em seu próprio merecimento. Podemos ler juntos o Evangelho e conversar com Deus em oração.”',
+      deepen: '“Nem uma oração decorada nem uma decisão emocional salvam por si mesmas. A salvação é obra da graça: o Espírito dá nova vida, e a pessoa responde com arrependimento e fé. Depois, ela cresce pela Palavra, oração, batismo e comunhão numa igreja fiel.”'
+    }, practicalSteps: ['Confira se a pessoa compreendeu pecado, graça, Cristo, arrependimento e fé.', 'Convide-a a orar, mas não transforme palavras específicas numa fórmula salvadora.', 'Combine acompanhamento e aproximação de uma igreja bíblica responsável.'],
+    reformedBasis: 'Conversão envolve fé salvadora e arrependimento para a vida, ambos frutos da graça de Deus; a nova obediência nasce da união com Cristo.', reformedReference: 'Confissão de Fé de Westminster 13–15; Cânones de Dort III/IV.11–14.' },
   { profile: 'Pessoa com dúvidas sobre a Bíblia', opening: '“A Bíblia foi alterada e não dá para confiar nela.”', options: [
     { text: 'Perguntar qual alteração ela tem em mente e examinar evidências e textos no contexto.', feedback: 'Esclarecer a alegação evita respostas genéricas e demonstra honestidade.', good: true },
     { text: 'Dizer que questionar a Bíblia é proibido.', feedback: 'A fé cristã não precisa temer investigação séria.', good: false },
     { text: 'Responder que basta acreditar sem fazer perguntas.', feedback: 'Isso não atende a objeção nem o chamado para responder com razões.', good: false }
-  ]}
+  ], scripture: { reference: '1 Pedro 1:24-25', text: 'Porque “toda a humanidade é como a erva do campo, e toda a sua glória é como a flor da erva. A erva seca, e a flor cai; mas a palavra do Senhor permanece para sempre.” Esta palavra é o evangelho que foi anunciado a vocês.' },
+    conversation: {
+      listen: '“Qual alteração específica você ouviu mencionar? Foi uma diferença entre traduções, uma variante de manuscrito ou uma mudança deliberada?”',
+      gospel: '“Existem variantes conhecidas entre cópias antigas, e estudiosos as comparam publicamente. Isso é diferente de a mensagem ter sido secretamente reescrita. Nenhuma doutrina central cristã depende de uma variante incerta.”',
+      deepen: '“A fé reformada não ensina que cada copista ou tradução foi inspirado. Deus inspirou os textos originais e, em sua providência, preservou sua Palavra por muitos manuscritos que podem ser comparados. Podemos examinar o exemplo concreto em vez de fazer uma afirmação genérica.”'
+    }, practicalSteps: ['Peça sempre o exemplo concreto antes de responder.', 'Diferencie inspiração, transmissão manuscrita e tradução.', 'Admita variantes reais e mostre como a comparação dos manuscritos funciona.'],
+    reformedBasis: 'A inspiração pertence aos textos originais; a providência de Deus preservou sua Palavra, e as traduções fiéis comunicam essa Palavra ao povo.', reformedReference: 'Confissão de Fé de Westminster 1.8; B. B. Warfield, A Inspiração e Autoridade da Bíblia.' }
 ];
 
 @Component({
@@ -73,10 +143,22 @@ const TRAINING: TrainingScenario[] = [
       <nav class="apologetics-tabs" aria-label="Modos do módulo"><button [class.active]="mode() === 'evangelism'" (click)="setMode('evangelism')">⚡ Evangelismo</button><button [class.active]="mode() === 'study'" (click)="setMode('study')">▤ Estudo</button><button [class.active]="mode() === 'training'" (click)="setMode('training')">◎ Treinamento</button>@if (isAdmin()) { <button [class.active]="mode() === 'admin'" (click)="setMode('admin')">⚙ Conteúdo</button> }</nav>
 
       @if (mode() === 'training') {
-        <section class="apologetics-training detail-card"><div class="section-heading"><div><span class="eyebrow">Simulador</span><h2>Pratique uma conversa</h2></div><label>Nível<select [(ngModel)]="trainingLevel"><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></label></div>
+        <section class="apologetics-training detail-card"><div class="section-heading"><div><span class="eyebrow">Simulador</span><h2>Pratique uma conversa</h2><p class="muted">Escolha uma abordagem e aprenda como transformá-la numa resposta bíblica.</p></div><label>Nível<select [ngModel]="trainingLevel()" (ngModelChange)="setTrainingLevel($event)"><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></label></div>
           <div class="training-person"><span>◉</span><div><small>{{ trainingScenario().profile }}</small><blockquote>{{ trainingScenario().opening }}</blockquote></div></div><h3>Como você responderia?</h3>
           <div class="training-options">@for (option of trainingScenario().options; track option.text; let index = $index) { <button [class.chosen]="trainingChoice() === index" (click)="trainingChoice.set(index)">{{ option.text }}</button> }</div>
-          @if (chosenTrainingOption(); as choice) { <aside class="training-feedback" [class.good]="choice.good"><strong>{{ choice.good ? 'Boa condução' : 'Ponto de atenção' }}</strong><p>{{ choice.feedback }}</p><ul><li>Clareza</li><li>Fundamentação bíblica</li><li>Centralidade de Cristo</li><li>Amor e mansidão</li></ul><button (click)="nextTraining()">Próximo cenário →</button></aside> }
+          @if (chosenTrainingOption(); as choice) {
+            <aside class="training-feedback" [class.good]="choice.good"><strong>{{ choice.good ? 'Boa condução' : 'Ponto de atenção' }}</strong><p>{{ choice.feedback }}</p></aside>
+            <div class="training-coaching">
+              <section class="training-model-answer"><span class="eyebrow">O que o projetista pode falar · {{ trainingLevel() }}</span><blockquote>{{ trainingModelAnswer() }}</blockquote></section>
+              <section class="training-scripture"><div><span class="eyebrow">Fundamentação bíblica</span><h3>{{ trainingScenario().scripture.reference }}</h3></div><span class="training-translation">NAA</span><blockquote>{{ trainingScenario().scripture.text }}</blockquote><small>Nova Almeida Atualizada (NAA) © 2017 Sociedade Bíblica do Brasil. Todos os direitos reservados.</small></section>
+              <div class="training-guidance-grid">
+                <section><span class="eyebrow">Aplicação prática</span><h3>Como conduzir</h3><ol>@for (step of trainingScenario().practicalSteps; track step) { <li>{{ step }}</li> }</ol></section>
+                <section><span class="eyebrow">Teologia reformada</span><h3>Por que essa resposta é fiel</h3><p>{{ trainingScenario().reformedBasis }}</p><small>{{ trainingScenario().reformedReference }}</small></section>
+              </div>
+              <div class="training-checklist"><strong>Confira antes de avançar</strong><ul><li>Clareza</li><li>Fundamentação bíblica</li><li>Centralidade de Cristo</li><li>Amor e mansidão</li></ul></div>
+              <button class="training-next" (click)="nextTraining()">Próximo cenário →</button>
+            </div>
+          }
         </section>
       } @else if (mode() === 'admin') {
         <section class="admin-toolbar detail-card"><div><h2>Administração de conteúdo</h2><p class="muted">Somente conteúdo aprovado e publicado aparece aos usuários.</p></div><div class="actions"><button class="secondary" (click)="newCategory()">Nova categoria</button><button class="secondary" (click)="exportJson()">Exportar JSON</button><label class="button secondary">Importar JSON<input type="file" accept="application/json" (change)="importJson($event)" hidden></label><button (click)="newObjection()">Nova objeção</button></div></section>
@@ -132,9 +214,15 @@ const TRAINING: TrainingScenario[] = [
 })
 export class EvangelisticSupportComponent implements OnInit {
   mode = signal<ModuleMode>('evangelism'); categories = signal<ApologeticsCategory[]>([]); items = signal<ApologeticsObjectionSummary[]>([]); allAdminItems = signal<ApologeticsObjectionSummary[]>([]); selected = signal<ApologeticsObjection | null>(null); history = signal<string[]>([]); categoryId = signal<number | undefined>(undefined); favoritesOnly = signal(false); statusFilter = signal<ApologeticsContentStatus | undefined>(undefined); loading = signal(false); editorOpen = signal(false); saving = signal(false); trainingIndex = signal(0); trainingChoice = signal<number | null>(null); shareCard = signal<SocialShareCard | null>(null); shareBusy = signal(false);
-  trainingLevel = 'Iniciante'; query = ''; editingId?: number; editorVariations = ''; editorKeywords = ''; editorDoctrine = ''; editorRelated = ''; private searchTimer?: ReturnType<typeof setTimeout>;
+  trainingLevel = signal<TrainingLevel>('Iniciante'); query = ''; editingId?: number; editorVariations = ''; editorKeywords = ''; editorDoctrine = ''; editorRelated = ''; private searchTimer?: ReturnType<typeof setTimeout>;
   readonly statuses: Array<{ value?: ApologeticsContentStatus; label: string }> = [{ label: 'Todos' }, { value: 'DRAFT', label: 'Rascunhos' }, { value: 'THEOLOGICAL_REVIEW', label: 'Em revisão' }, { value: 'APPROVED', label: 'Aprovados' }, { value: 'PUBLISHED', label: 'Publicados' }];
   form = this.emptyForm(); isAdmin = computed(() => this.auth.user()?.roles.includes('admin') || false); trainingScenario = computed(() => TRAINING[this.trainingIndex() % TRAINING.length]); chosenTrainingOption = computed(() => this.trainingChoice() === null ? null : this.trainingScenario().options[this.trainingChoice()!]);
+  trainingModelAnswer = computed(() => {
+    const conversation = this.trainingScenario().conversation;
+    if (this.trainingLevel() === 'Iniciante') return conversation.gospel;
+    if (this.trainingLevel() === 'Intermediário') return `${conversation.listen} ${conversation.gospel}`;
+    return `${conversation.listen} ${conversation.gospel} ${conversation.deepen}`;
+  });
   constructor(private api: ApiService, private auth: AuthService, private notifications: NotificationService) {}
   ngOnInit(): void { this.loadCategories(); this.loadList(); }
   setMode(mode: ModuleMode): void { this.mode.set(mode); this.selected.set(null); this.history.set([]); this.favoritesOnly.set(false); this.statusFilter.set(undefined); this.loadList(); }
@@ -178,6 +266,7 @@ export class EvangelisticSupportComponent implements OnInit {
   }
   showHistory(): void { this.loading.set(true); this.api.apologeticsHistory().subscribe({ next: v => { this.items.set(v); this.loading.set(false); }, error: () => this.loading.set(false) }); }
   toggleFavoritesFilter(): void { this.favoritesOnly.update(value => !value); this.loadList(); }
+  setTrainingLevel(level: TrainingLevel): void { this.trainingLevel.set(level); }
   nextTraining(): void { this.trainingIndex.update(v => (v + 1) % TRAINING.length); this.trainingChoice.set(null); }
   statusLabel(s: ApologeticsContentStatus): string { return ({ DRAFT: 'Rascunho', THEOLOGICAL_REVIEW: 'Em revisão teológica', APPROVED: 'Aprovado', PUBLISHED: 'Publicado' })[s]; }
   statusCount(s?: ApologeticsContentStatus): number { return s ? this.allAdminItems().filter(i => i.status === s).length : this.allAdminItems().length; }
