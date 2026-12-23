@@ -19,7 +19,7 @@ interface TrainingScenario {
   reformedBasis: string;
   reformedReference: string;
 }
-interface SocialShareCard { kind: 'answer' | 'scripture' | 'citation'; label: string; title: string; text: string; context?: string; }
+interface SocialShareCard { kind: 'answer' | 'scripture'; label: string; title: string; text: string; context?: string; }
 
 const TRAINING: TrainingScenario[] = [
   { profile: 'Pessoa ateia', opening: '“Eu não vejo nenhuma razão para acreditar em Deus.”', options: [
@@ -171,7 +171,7 @@ const TRAINING: TrainingScenario[] = [
           <section class="detail-card prose-card"><span class="eyebrow">Preparo para a conversa</span><h3>Argumentos que o projetista pode usar</h3><p>{{ item.fullAnswer }}</p></section>
           <section class="detail-card scripture-section"><span class="eyebrow">Fundamentação bíblica</span><h3>A Palavra no contexto</h3>@for (passage of item.scriptures; track passage.id || $index) { <article class="scripture-card"><header><strong>{{ passage.book }} {{ passage.chapter }}:{{ passage.verses }}</strong><span>{{ passage.translation }}</span></header><blockquote>{{ passage.text }}</blockquote><div class="content-share-row"><span>Compartilhe a Palavra</span><button type="button" class="secondary" (click)="openScriptureShare(passage)">↗ Criar card</button></div><details [open]="mode() === 'study'"><summary>Entendendo o versículo</summary><p>{{ passage.explanation }}</p><small>Licença: {{ passage.translationLicense }}</small></details></article> } @empty { <div class="content-missing"><strong>Passagens ainda não conferidas.</strong><span>O conteúdo não pode ser aprovado ou publicado até conter textos integrais licenciados.</span></div> }</section>
           <div class="answer-grid">@if (item.practicalExample) { <section class="detail-card"><h3>◈ Exemplo prático</h3><p>{{ item.practicalExample }}</p><small>Ilustração auxiliar; a autoridade final está nas Escrituras.</small></section> } @if (item.suggestedDialogue) { <section class="detail-card"><h3>◌ Como responder</h3><blockquote>{{ item.suggestedDialogue }}</blockquote></section> }</div>
-          <section class="detail-card study-notes"><span class="eyebrow">Teologia reformada</span><h3>Autores e documentos para aprofundar</h3><div class="doctrine-chips">@for (reference of item.doctrinalReferences; track reference) { <span>{{ reference }}<button type="button" title="Compartilhar esta referência" [attr.aria-label]="'Compartilhar ' + reference" (click)="openCitationShare(reference, item)">↗</button></span> }</div>@if (mode() === 'study') { <details><summary>Glossário essencial</summary><dl><dt>Justificação</dt><dd>Deus declara justo quem confia em Cristo, com base na justiça de Cristo.</dd><dt>Regeneração</dt><dd>O Espírito Santo concede nova vida espiritual.</dd><dt>Santificação</dt><dd>Deus transforma progressivamente o cristão à semelhança de Cristo.</dd></dl></details> }</section>
+          <section class="detail-card study-notes"><span class="eyebrow">Teologia reformada</span><h3>Autores e documentos para aprofundar</h3><p class="doctrine-help">Os links abrem as fontes externas em uma nova aba.</p><div class="doctrine-chips">@for (reference of item.doctrinalReferences; track reference) { <a [href]="doctrinalReferenceUrl(reference)" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Abrir fonte externa: ' + reference"><span>{{ reference }}</span><b aria-hidden="true">Fonte ↗</b></a> }</div>@if (mode() === 'study') { <details><summary>Glossário essencial</summary><dl><dt>Justificação</dt><dd>Deus declara justo quem confia em Cristo, com base na justiça de Cristo.</dd><dt>Regeneração</dt><dd>O Espírito Santo concede nova vida espiritual.</dd><dt>Santificação</dt><dd>Deus transforma progressivamente o cristão à semelhança de Cristo.</dd></dl></details> }</section>
           @if (item.continuationQuestion) { <section class="reflection-callout"><span>Como continuar a conversa</span><strong>“{{ item.continuationQuestion }}”</strong></section> }
           <section class="detail-card related-section"><span class="eyebrow">Possíveis novas objeções</span><h3>Para onde a conversa pode seguir?</h3><div class="related-list">@for (related of item.relatedObjections; track related.id) { <button (click)="open(related.slug)"><span>{{ related.categoryName }}</span><strong>{{ related.question }}</strong><b>→</b></button> } @empty { <p class="muted">Nenhuma continuação publicada.</p> }</div></section>
           @if (item.pastoralGuidance) { <aside class="pastoral-care"><strong>♡ Cuidados na abordagem</strong><p>{{ item.pastoralGuidance }}</p></aside> }
@@ -255,8 +255,27 @@ export class EvangelisticSupportComponent implements OnInit {
   openScriptureShare(passage: ScripturePassage): void {
     this.shareCard.set({ kind: 'scripture', label: `A Palavra · ${passage.translation}`, title: `${passage.book} ${passage.chapter}:${passage.verses}`, text: passage.text, context: passage.translationLicense });
   }
-  openCitationShare(reference: string, item: ApologeticsObjection): void {
-    this.shareCard.set({ kind: 'citation', label: 'Teologia reformada', title: 'Para aprofundar', text: reference, context: `Tema: ${item.question}` });
+  doctrinalReferenceUrl(reference: string): string {
+    const normalized = reference.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (normalized.includes('westminster') || /^\s*\d+(?:\.\d+)?\s*$/.test(reference)) {
+      return 'https://pt.ligonier.org/recursos/credos-e-confisso%CC%83es/a-confissao-de-fe-de-westminster/';
+    }
+    if (normalized.includes('joao calvino') || normalized.includes('institutas')) {
+      return 'https://www.calvino21.com.br/p/institutas-21.html';
+    }
+    if (normalized.includes('catecismo de heidelberg')) {
+      return 'https://www.prca.org/resources/creeds/heidelberg-catechism-portuguese';
+    }
+    if (normalized.includes('romanos 1')) {
+      return 'https://www.bible.com/pt/bible/1840/ROM.1.NAA';
+    }
+    if (normalized.includes('herman bavinck')) {
+      return 'https://books.google.com.br/books?q=' + encodeURIComponent(reference);
+    }
+    if (normalized.includes('biblia de genebra') || normalized.includes('comissao de traducao')) {
+      return 'https://books.google.com.br/books?q=' + encodeURIComponent(reference);
+    }
+    return 'https://www.google.com/search?q=' + encodeURIComponent(`fonte teológica ${reference}`);
   }
   closeShareCard(): void { if (!this.shareBusy()) this.shareCard.set(null); }
   async shareToWhatsApp(): Promise<void> {
