@@ -367,7 +367,7 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
   exporting = signal(false);
   deletingId = signal<number | null>(null);
   pendingOpen = signal(false);
-  mobileView = signal<'form' | 'map'>('form');
+  mobileView = signal<'form' | 'map'>('map');
   mobileViewport = signal(this.isMobileViewport());
   geolocationState = signal<'idle' | 'loading' | 'success' | 'denied' | 'unavailable' | 'timeout'>('idle');
   geolocationMessage = signal('');
