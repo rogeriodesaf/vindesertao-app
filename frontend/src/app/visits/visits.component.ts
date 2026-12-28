@@ -1651,16 +1651,17 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private refreshMapView(): void {
     if (!this.map) return;
-    const currentCity = this.userCoordinates
+    const currentCity = (this.userCoordinates
       ? this.findMissionCityByPoint(this.userCoordinates)
-      : undefined;
+      : undefined) ?? missionCityMap;
     const points: L.LatLngTuple[] = this.visits()
       .filter(visit => this.validCoordinates(visit.latitude, visit.longitude)
-        && !!this.findMissionCityByPoint([Number(visit.latitude), Number(visit.longitude)])
-        && (!currentCity || this.findMissionCityByPoint([Number(visit.latitude), Number(visit.longitude)])?.id === currentCity.id))
+        && this.findMissionCityByPoint([Number(visit.latitude), Number(visit.longitude)])?.id === currentCity.id)
       .map(visit => [Number(visit.latitude), Number(visit.longitude)]);
     if (!this.isPrivilegedMapViewer() && !this.userCoordinates) {
+      const cityBounds = L.latLngBounds(currentCity.bounds);
       this.territories().forEach(territory => this.pointsFromGeoJson(territory.polygonGeoJson)
+        .filter(point => cityBounds.contains(point))
         .forEach(point => points.push([point.lat, point.lng])));
     }
     if (this.userCoordinates && this.findMissionCityByPoint(this.userCoordinates)) {
