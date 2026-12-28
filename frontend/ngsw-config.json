@@ -23,6 +23,7 @@
       "updateMode": "prefetch",
       "resources": {
         "files": [
+          "/assets/maps/patos-pb.pmtiles",
           "/assets/maps/rio-tinto-pb.pmtiles",
           "/assets/maps/joao-pessoa-pb.pmtiles"
         ]

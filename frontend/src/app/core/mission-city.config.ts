@@ -26,9 +26,8 @@ export const missionCityMap: MissionCityMapProfile = {
   maxZoom: 18,
   maxDataZoom: 15,
   mapArchiveUrl: '/assets/maps/patos-pb.pmtiles',
-  mapDataVersion: 'online-2026-11',
+  mapDataVersion: '2026-12-27',
   searchTerms: ['patos', 'patos pb', 'patos paraiba'],
-  offlineAvailable: false,
   onlineTileUrl: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
 };
 

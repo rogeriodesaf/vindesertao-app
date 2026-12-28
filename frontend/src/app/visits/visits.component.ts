@@ -771,7 +771,7 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     if (!this.online()) {
-      this.notifications.info('A busca de ruas precisa de internet. Os mapas de Rio Tinto e João Pessoa continuam disponíveis offline.');
+      this.notifications.info('A busca de ruas precisa de internet. Os mapas de Patos, Rio Tinto e João Pessoa continuam disponíveis offline.');
       return;
     }
     if (this.searchingAddress()) {
@@ -1060,7 +1060,7 @@ export class VisitsComponent implements OnInit, AfterViewInit, OnDestroy {
           this.userAccuracyCircle?.remove();
           this.userAccuracyCircle = undefined;
           this.locatingMap.set(false);
-          this.mapLocationMessage.set('Você está fora das áreas offline de Rio Tinto e João Pessoa. O mapa da missão foi mantido.');
+          this.mapLocationMessage.set('Você está fora das áreas offline de Patos, Rio Tinto e João Pessoa. O mapa da missão foi mantido.');
           this.centerMissionCity();
           if (centerMap) {
             this.notifications.info(this.mapLocationMessage());
